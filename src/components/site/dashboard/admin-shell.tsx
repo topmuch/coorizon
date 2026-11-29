@@ -64,7 +64,7 @@ export const adminNav: AdminNavSection[] = [
   { id: "applications", label: "Candidatures", icon: Send },
   { id: "training", label: "Formations", icon: GraduationCap },
   { id: "immigration", label: "Immigration", icon: Plane },
-  { id: "payments", label: "Commercial", icon: CreditCard },
+  { id: "payments", label: "Paiements", icon: CreditCard },
   { id: "forfait", label: "Forfait Formation", icon: Wallet },
   { id: "cms", label: "Contenu (CMS)", icon: FileText },
   { id: "audit", label: "Journaux d'audit", icon: ScrollText },

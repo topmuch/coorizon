@@ -494,7 +494,7 @@ export function AdminPayments() {
         <div className="flex items-center gap-2">
           <CreditCard className="size-6 text-navy" />
           <h1 className="text-2xl font-bold text-ink">
-            Gestion commerciale
+            Paiements
           </h1>
         </div>
         <p className="text-sm text-muted-foreground">
