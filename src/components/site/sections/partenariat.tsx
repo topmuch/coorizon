@@ -42,7 +42,7 @@ export const partnerLogos: PartnerLogo[] = [
   },
   {
     name: "Commune de Goudiry",
-    role: "Partenaire",
+    role: "Partenaire institutionnel",
     logo: "/partner-logo-goudiry.png",
   },
   {
