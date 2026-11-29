@@ -1,38 +1,51 @@
 "use client";
 
+import * as React from "react";
 import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
+import type { CarouselApi } from "@/components/ui/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { SectionHeading, SectionShell } from "./section-heading";
+import { cn } from "@/lib/utils";
 
 interface PartnerLogo {
   name: string;
   role: string;
   logo: string;
+  /** Mise en avant spéciale (entreprise porteuse du programme). */
+  highlight?: boolean;
 }
 
 /**
  * Institutional & business partners of COORIZON.
- * Logos are served from /public (partner-logo-*.jpg), optimised for the web.
+ * Display order: ACA, Unimpresa (programme lead), Croix-Rouge, CCJD, CFPAG.
+ * Logos are served from /public and harmonised in a single-size slider.
  */
 export const partnerLogos: PartnerLogo[] = [
-  {
-    name: "Unimpresa Sicilia Sénégal",
-    role: "Réseau d'entreprises italiennes",
-    logo: "/partner-logo-1.jpg",
-  },
   {
     name: "ACA Sarl",
     role: "Partenaire commercial",
     logo: "/partner-logo-2.jpg",
   },
   {
+    name: "Unimpresa Sicilia Sénégal SAS",
+    role: "Entreprise porteuse du programme Coorizon",
+    logo: "/unimpresa-logo.png",
+    highlight: true,
+  },
+  {
     name: "Croix-Rouge Sénégalaise",
-    role: "Partenaire humanitaire",
+    role: "Partenaire technique",
     logo: "/partner-logo-3.jpg",
   },
   {
-    name: "CCJS — Conseil Consultatif des Jeunes du Sénégal",
-    role: "Partenaire jeunesse & engagement",
+    name: "CCJD — Conseil Consultatif des Jeunes de Dakar",
+    role: "Partenaire",
     logo: "/partner-logo-4.jpg",
   },
   {
@@ -42,6 +55,132 @@ export const partnerLogos: PartnerLogo[] = [
   },
 ];
 
+const AUTOPLAY_MS = 3500;
+
+/**
+ * PartnerLogoSlider — carrousel automatique des logos partenaires.
+ * Tous les logos sont harmonisés dans une même boîte (même hauteur,
+ * object-contain), défilement continu en boucle, pause au survol.
+ */
+export function PartnerLogoSlider({ className }: { className?: string }) {
+  const [api, setApi] = React.useState<CarouselApi | undefined>();
+  const [current, setCurrent] = React.useState(0);
+  const [snapCount, setSnapCount] = React.useState(0);
+  const [paused, setPaused] = React.useState(false);
+
+  // Défilement automatique — mis en pause au survol ou au toucher.
+  React.useEffect(() => {
+    if (!api || paused) return;
+    const id = setInterval(() => api.scrollNext(), AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, [api, paused]);
+
+  // Suivi du slide actif pour les points de navigation.
+  React.useEffect(() => {
+    if (!api) return;
+    const update = () => {
+      setCurrent(api.selectedScrollSnap());
+      setSnapCount(api.scrollSnapList().length);
+    };
+    update();
+    api.on("select", update);
+    api.on("reInit", update);
+    return () => {
+      api.off("select", update);
+      api.off("reInit", update);
+    };
+  }, [api]);
+
+  return (
+    <div
+      className={cn("relative", className)}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+    >
+      <Carousel setApi={setApi} opts={{ loop: true, align: "start" }} className="w-full">
+        <CarouselContent>
+          {partnerLogos.map((partner) => (
+            <CarouselItem
+              key={partner.name}
+              className="basis-1/2 sm:basis-1/3 lg:basis-1/4"
+            >
+              <div
+                className={cn(
+                  "flex h-full flex-col items-center justify-center gap-3 rounded-xl border bg-card p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md",
+                  partner.highlight ? "border-brand/50 ring-1 ring-brand/20" : "border-border"
+                )}
+              >
+                {/* Logo harmonisé : même boîte pour tous (hauteur fixe, object-contain) */}
+                <div className="flex h-28 w-full items-center justify-center rounded-lg bg-white p-2 ring-1 ring-border/50">
+                  <Image
+                    src={partner.logo}
+                    alt={`Logo ${partner.name}`}
+                    width={220}
+                    height={112}
+                    className="max-h-[104px] w-auto max-w-full object-contain"
+                  />
+                </div>
+                <div>
+                  <p
+                    className={cn(
+                      "text-xs font-semibold leading-snug",
+                      partner.highlight ? "text-brand" : "text-navy"
+                    )}
+                  >
+                    {partner.name}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-[11px] leading-snug",
+                      partner.highlight ? "font-medium text-brand/80" : "text-muted-foreground"
+                    )}
+                  >
+                    {partner.role}
+                  </p>
+                </div>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious
+          className="left-2 h-9 w-9 border-border/60 bg-white/90 shadow-md hover:bg-white"
+        />
+        <CarouselNext
+          className="right-2 h-9 w-9 border-border/60 bg-white/90 shadow-md hover:bg-white"
+        />
+      </Carousel>
+
+      {/* Points de navigation */}
+      {snapCount > 1 && (
+        <div
+          className="mt-5 flex items-center justify-center gap-2"
+          role="tablist"
+          aria-label="Slides partenaires"
+        >
+          {Array.from({ length: snapCount }).map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === current}
+              aria-label={`Aller au slide ${i + 1}`}
+              onClick={() => api?.scrollTo(i)}
+              className={cn(
+                "h-2 rounded-full transition-all",
+                i === current
+                  ? "w-6 bg-brand"
+                  : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50"
+              )}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PartenariatSection() {
   return (
     <SectionShell className="bg-surface">
@@ -50,34 +189,7 @@ export function PartenariatSection() {
         title="Ils nous font confiance"
         description="COORIZON s'engage aux côtés d'institutions et d'organisations pour accompagner les talents vers l'Italie."
       />
-      <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {partnerLogos.map((partner) => (
-          <Card
-            key={partner.name}
-            className="group flex h-full flex-col items-center justify-center p-5 transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-6"
-          >
-            <CardContent className="flex w-full flex-1 flex-col items-center justify-center gap-3 p-0 text-center">
-              <div className="flex h-24 w-full items-center justify-center">
-                <Image
-                  src={partner.logo}
-                  alt={`Logo ${partner.name}`}
-                  width={180}
-                  height={110}
-                  className="max-h-[96px] w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.04]"
-                />
-              </div>
-              <div>
-                <p className="text-xs font-semibold leading-snug text-navy">
-                  {partner.name}
-                </p>
-                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-                  {partner.role}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <PartnerLogoSlider className="mt-10" />
     </SectionShell>
   );
 }

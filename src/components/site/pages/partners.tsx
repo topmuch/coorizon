@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/site/sections/page-header";
 import { SectionHeading, SectionShell } from "@/components/site/sections/section-heading";
-import { partnerLogos } from "@/components/site/sections/partenariat";
+import { PartnerLogoSlider } from "@/components/site/sections/partenariat";
 import { useSiteRouter } from "@/lib/site-router";
 import { partners, sectors } from "@/lib/site-data";
 
@@ -116,21 +116,7 @@ export function PartnersPage() {
           <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Partenaires institutionnels
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {partnerLogos.map((p) => (
-              <div
-                key={p.name}
-                className="flex items-center justify-center rounded-xl border border-border bg-card p-4 transition-all hover:shadow-md"
-              >
-                <img
-                  src={p.logo}
-                  alt={`Logo ${p.name}`}
-                  title={p.name}
-                  className="max-h-14 w-auto max-w-full object-contain"
-                />
-              </div>
-            ))}
-          </div>
+          <PartnerLogoSlider className="mt-6" />
         </div>
       </div>
 

@@ -721,11 +721,11 @@ export function AdminApplications() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Candidat</TableHead>
-                    <TableHead>Centre</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Centre</TableHead>
                     <TableHead>Offre</TableHead>
-                    <TableHead>Entreprise</TableHead>
+                    <TableHead className="hidden lg:table-cell">Entreprise</TableHead>
                     <TableHead>Statut</TableHead>
-                    <TableHead>Postulé le</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Postulé le</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -815,7 +815,7 @@ export function AdminApplications() {
         open={!!detailApp}
         onOpenChange={(open) => !open && setDetailApp(null)}
       >
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto custom-scrollbar">
+        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto custom-scrollbar sm:max-w-4xl">
           {detailApp ? (
             <ApplicationDetailContent
               application={detailApp}
@@ -910,16 +910,16 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
             {initials || <Users className="h-4 w-4" />}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-[150px]">
             <div className="truncate font-medium text-navy">{fullName}</div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Mail className="h-3 w-3" />
+              <Mail className="h-3 w-3 shrink-0" />
               <span className="truncate">{candidate.email}</span>
             </div>
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden 2xl:table-cell">
         {application.candidate.candidateProfile?.department ? (
           <Badge className="bg-brand-green text-white border border-brand-green">
             Centre de {application.candidate.candidateProfile.department}
@@ -931,14 +931,19 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
       <TableCell>
         <div className="flex items-center gap-1.5">
           {isFormation(application) ? (
-            <GraduationCap className="h-3.5 w-3.5 text-brand-green" />
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-brand-green" />
           ) : (
-            <Briefcase className="h-3.5 w-3.5 text-brand" />
+            <Briefcase className="h-3.5 w-3.5 shrink-0 text-brand" />
           )}
-          <span className="truncate text-sm text-navy">{application.jobOffer.title}</span>
+          <span className="max-w-[200px] truncate text-sm text-navy" title={application.jobOffer.title}>
+            {application.jobOffer.title}
+          </span>
         </div>
         {isFormation(application) && application.payment ? (
-          <div className="mt-0.5 text-xs font-medium text-brand-green">
+          <div
+            className="mt-0.5 max-w-[200px] truncate text-xs font-medium text-brand-green"
+            title={`${formatAmount(application.payment.amount, application.payment.currency)}${application.payment.invoiceNumber ? ` · Fact. ${application.payment.invoiceNumber}` : ""}`}
+          >
             {formatAmount(application.payment.amount, application.payment.currency)}
             {application.payment.invoiceNumber ? ` · Fact. ${application.payment.invoiceNumber}` : ""}
           </div>
@@ -949,10 +954,12 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
           </div>
         ) : null}
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden lg:table-cell">
         <div className="flex items-center gap-1.5">
-          <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="truncate text-sm">{application.jobOffer.company.legalName}</span>
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="max-w-[120px] truncate text-sm" title={application.jobOffer.company.legalName}>
+            {application.jobOffer.company.legalName}
+          </span>
         </div>
       </TableCell>
       <TableCell>
@@ -961,16 +968,15 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
           {meta.label}
         </Badge>
       </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5" />
+      <TableCell className="hidden 2xl:table-cell">
+        <div className="text-sm text-muted-foreground">
           {formatDateFr(application.createdAt)}
         </div>
       </TableCell>
       <TableCell className="text-right">
-        <Button size="sm" variant="outline" onClick={onDetails}>
-          <Eye className="mr-1.5 h-3.5 w-3.5" />
-          Voir détails
+        <Button size="sm" variant="outline" onClick={onDetails} title="Voir les détails de la candidature">
+          <Eye className="h-3.5 w-3.5" />
+          Détails
         </Button>
       </TableCell>
     </TableRow>
@@ -1237,7 +1243,7 @@ function ApplicationDetailContent({
             <FileText className="h-4 w-4 text-brand" />
             Lettre de motivation
           </h4>
-          <div className="max-h-60 overflow-y-auto custom-scrollbar rounded-md border bg-card p-3 text-sm whitespace-pre-wrap text-foreground">
+          <div className="rounded-md border bg-card p-3 text-sm whitespace-pre-wrap text-foreground">
             {application.coverLetter}
           </div>
         </section>

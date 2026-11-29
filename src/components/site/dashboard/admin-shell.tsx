@@ -271,7 +271,7 @@ export function AdminShell({ section, children }: AdminShellProps) {
       </div>
 
       <div className="lg:pl-64">
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <main className="w-full px-4 py-8 sm:px-6 lg:px-10">
           <div className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
             <ShieldCheck className="h-4 w-4 text-foreground" />
             <span>Back-office</span>
