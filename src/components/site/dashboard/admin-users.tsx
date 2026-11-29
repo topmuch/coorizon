@@ -91,6 +91,7 @@ import { useSession } from "@/lib/auth/session-provider";
 import { ROLE_LABELS, ROLES, ALL_ROLES } from "@/lib/permissions";
 import { SENEGAL_REGIONS } from "@/lib/senegal-data";
 import type { Role } from "@/lib/permissions";
+import { CreateCaseDialog } from "./admin-immigration";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -443,6 +444,11 @@ export function AdminUsers() {
     () => users.find((u) => u.id === changeRoleUserId) ?? null,
     [users, changeRoleUserId]
   );
+
+  // Create the administrative dossier (immigration) of a candidate, directly
+  // from the Users tab actions menu. The candidate is notified in-app by the
+  // API as soon as the dossier is created.
+  const [dossierCandidate, setDossierCandidate] = React.useState<UserListItem | null>(null);
 
   // ─── Fetch list ───────────────────────────────────────────────────────
   const fetchUsers = React.useCallback(async () => {
@@ -1036,6 +1042,11 @@ export function AdminUsers() {
                           onReactivate={() => handleReactivate(u.id)}
                           onChangeRole={() => openChangeRole(u.id, u.role)}
                           onDelete={() => openDelete(u.id)}
+                          onCreateDossier={
+                            u.role === ROLES.Candidate
+                              ? () => setDossierCandidate(u)
+                              : undefined
+                          }
                         />
                       </TableCell>
                     </TableRow>
@@ -1079,6 +1090,11 @@ export function AdminUsers() {
                           onReactivate={() => handleReactivate(u.id)}
                           onChangeRole={() => openChangeRole(u.id, u.role)}
                           onDelete={() => openDelete(u.id)}
+                          onCreateDossier={
+                            u.role === ROLES.Candidate
+                              ? () => setDossierCandidate(u)
+                              : undefined
+                          }
                         />
                       </div>
 
@@ -1768,6 +1784,27 @@ export function AdminUsers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Create the candidate's administrative dossier (immigration case) */}
+      <CreateCaseDialog
+        open={dossierCandidate !== null}
+        onOpenChange={(o) => !o && setDossierCandidate(null)}
+        onSuccess={async (msg) => {
+          setDossierCandidate(null);
+          toast({ title: "Succès", description: msg });
+          await fetchUsers();
+        }}
+        preselectedCandidate={
+          dossierCandidate
+            ? {
+                id: dossierCandidate.id,
+                firstName: dossierCandidate.firstName,
+                lastName: dossierCandidate.lastName,
+                email: dossierCandidate.email,
+              }
+            : null
+        }
+      />
     </div>
   );
 }
@@ -1797,6 +1834,8 @@ interface UserActionsMenuProps {
   onReactivate: () => void;
   onChangeRole: () => void;
   onDelete: () => void;
+  /** Candidates only: open the "Nouveau dossier administratif" dialog. */
+  onCreateDossier?: () => void;
 }
 
 function UserActionsMenu({
@@ -1811,6 +1850,7 @@ function UserActionsMenu({
   onReactivate,
   onChangeRole,
   onDelete,
+  onCreateDossier,
 }: UserActionsMenuProps) {
   const isSuperAdmin = user.role === ROLES.SuperAdmin;
   // Controlled menu so the dropdown can be closed before opening the
@@ -1848,6 +1888,17 @@ function UserActionsMenu({
           <Eye className="size-4" />
           Voir détails
         </DropdownMenuItem>
+        {onCreateDossier && (
+          <DropdownMenuItem
+            onSelect={() => {
+              closeMenu();
+              onCreateDossier();
+            }}
+          >
+            <Plane className="size-4" />
+            Créer le dossier administratif
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {

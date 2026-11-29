@@ -20,7 +20,7 @@ import { Logo } from "../logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Menu, LogOut, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useScopedTheme } from "@/lib/theme-scope";
 
 export type TrainerSection =
   | "overview"
@@ -53,7 +53,8 @@ interface TrainerShellProps {
 export function TrainerShell({ section, children }: TrainerShellProps) {
   const { navigate } = useSiteRouter();
   const { user, signOut } = useSession();
-  const { theme, setTheme } = useTheme();
+  // Dark mode scoped to the trainer dashboard (independent from other spaces).
+  const { theme, toggleTheme } = useScopedTheme("trainer");
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   const initials = user
@@ -116,7 +117,7 @@ export function TrainerShell({ section, children }: TrainerShellProps) {
         <Button
           variant="ghost"
           className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={toggleTheme}
         >
           {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
           {theme === "dark" ? "Mode clair" : "Mode sombre"}

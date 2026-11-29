@@ -30,7 +30,7 @@ import { Logo } from "../logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Menu, LogOut, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useScopedTheme } from "@/lib/theme-scope";
 
 export type DashboardSection =
   | "overview"
@@ -106,7 +106,9 @@ interface CandidateShellProps {
 export function CandidateShell({ section, children }: CandidateShellProps) {
   const { navigate } = useSiteRouter();
   const { user, signOut } = useSession();
-  const { theme, setTheme } = useTheme();
+  // Dark mode is scoped to the candidate dashboard only: it does not leak to
+  // the superadmin dashboard nor to the public site (always light).
+  const { theme, toggleTheme } = useScopedTheme("candidate");
   const { access } = useCandidateAccess();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
@@ -223,7 +225,7 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
         <Button
           variant="ghost"
           className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={toggleTheme}
         >
           {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
           {theme === "dark" ? "Mode clair" : "Mode sombre"}

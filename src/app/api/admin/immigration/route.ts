@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireSession, authErrorResponse } from "@/lib/auth/session";
 import { isAdmin } from "@/lib/permissions";
 import { audit } from "@/lib/auth/audit";
+import { notify } from "@/lib/notifications";
 
 /**
  * Admin immigration API (LOT 7 — Task 7-c).
@@ -274,6 +275,21 @@ export async function POST(req: NextRequest) {
         priority,
       },
       req,
+    });
+
+    // Warn the candidate in-app so their "Mon dossier administratif" tab
+    // lights up as soon as the back-office creates the dossier.
+    const adminName =
+      `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
+      "l'administration COORIZON";
+    await notify({
+      userId: candidateId,
+      type: "Info",
+      title: "Dossier administratif créé",
+      message:
+        `Votre dossier administratif a été créé par ${adminName}. ` +
+        "Suivez son avancement dans l'onglet « Mon dossier administratif ».",
+      link: "/dashboard?section=immigration",
     });
 
     return Response.json({ case: created }, { status: 201 });

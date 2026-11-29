@@ -57,7 +57,6 @@ import { AdminPayments } from "../dashboard/admin-payments";
 import { AdminForfait } from "../dashboard/admin-forfait";
 import { AdminMessaging } from "../dashboard/admin-messaging";
 import { AdminAutomation } from "../dashboard/admin-automation";
-import { AdminAi } from "../dashboard/admin-ai";
 import { AdminTraining } from "../dashboard/admin-training";
 import { AdminVideos } from "../dashboard/admin-videos";
 import { CandidateAccessProvider, useCandidateAccess } from "@/lib/candidate-access";
@@ -76,7 +75,7 @@ const RECRUITER_SECTIONS: RecruiterSection[] = [
 const ADMIN_SECTIONS: AdminSection[] = [
   "overview", "users", "companies", "offers", "applications",
   "training", "immigration", "payments", "forfait", "videos", "cms", "audit",
-  "automation", "ai", "messages", "settings",
+  "automation", "messages", "settings",
 ];
 
 const ADMIN_LOT_MAP: Record<string, string> = {
@@ -290,8 +289,6 @@ export function DashboardPage() {
           return <AdminAudit />;
         case "automation":
           return <AdminAutomation />;
-        case "ai":
-          return <AdminAi />;
         case "immigration":
           return <AdminImmigration />;
         case "payments":

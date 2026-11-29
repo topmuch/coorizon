@@ -16,7 +16,6 @@ import {
   Settings,
   ShieldCheck,
   Zap,
-  Bot,
   Video,
   MessageSquare,
   type LucideIcon,
@@ -31,7 +30,7 @@ import { Logo } from "../logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Menu, LogOut, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useScopedTheme } from "@/lib/theme-scope";
 
 export type AdminSection =
   | "overview"
@@ -46,7 +45,6 @@ export type AdminSection =
   | "cms"
   | "audit"
   | "automation"
-  | "ai"
   | "videos"
   | "messages"
   | "settings";
@@ -71,7 +69,6 @@ export const adminNav: AdminNavSection[] = [
   { id: "cms", label: "Contenu (CMS)", icon: FileText },
   { id: "audit", label: "Journaux d'audit", icon: ScrollText },
   { id: "automation", label: "Automatisations", icon: Zap },
-  { id: "ai", label: "Assistant IA", icon: Bot },
   { id: "videos", label: "Médiathèque", icon: Video },
   { id: "messages", label: "Messagerie", icon: MessageSquare },
   { id: "settings", label: "Paramètres", icon: Settings },
@@ -144,7 +141,9 @@ function useAdminNotificationCounts() {
 export function AdminShell({ section, children }: AdminShellProps) {
   const { navigate } = useSiteRouter();
   const { user, signOut } = useSession();
-  const { theme, setTheme } = useTheme();
+  // Dark mode is scoped to the admin dashboard only: the candidate keeps
+  // their own preference and the public site always stays light.
+  const { theme, toggleTheme } = useScopedTheme("admin");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const { counts } = useAdminNotificationCounts();
 
@@ -222,7 +221,7 @@ export function AdminShell({ section, children }: AdminShellProps) {
         <Button
           variant="ghost"
           className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={toggleTheme}
         >
           {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
           {theme === "dark" ? "Mode clair" : "Mode sombre"}

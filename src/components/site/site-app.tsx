@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTheme } from "next-themes";
 import { SiteRouterProvider, useSiteRouter } from "@/lib/site-router";
 import { useSession } from "@/lib/auth/session-provider";
 import { SiteHeader } from "./header";
@@ -39,6 +40,15 @@ import type { SeoConfig } from "@/lib/platform-settings";
 function PageRenderer() {
   const { route } = useSiteRouter();
   const { user } = useSession();
+  const { setTheme } = useTheme();
+
+  // Dark mode is scoped to the dashboards only: the public site (landing,
+  // login, legal pages…) always stays light, whatever the dashboards chose.
+  React.useEffect(() => {
+    if (route !== "dashboard") {
+      setTheme("light");
+    }
+  }, [route, setTheme]);
 
   const page = React.useMemo(() => {
     switch (route) {
@@ -99,9 +109,12 @@ function PageRenderer() {
   const isLogin = route === "login" || route.startsWith("login-");
   const isImmersive = isDashboard || isLogin;
 
-  // The floating AI assistant is available on the dashboards, except for
-  // candidates (removed on request — the candidate space stays focused).
-  const showAiAssistant = isDashboard && user?.role !== "Candidate";
+  // The floating AI assistant is available on the company / trainer / agent
+  // dashboards only. It has been removed from the candidate space and from
+  // the superadmin back-office on request.
+  const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
+  const showAiAssistant =
+    isDashboard && user?.role !== "Candidate" && !isAdmin;
 
   return (
     <div className="flex min-h-screen flex-col">

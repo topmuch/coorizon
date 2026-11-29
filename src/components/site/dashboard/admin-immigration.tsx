@@ -1306,16 +1306,31 @@ function ChangeStatusDialog({
   );
 }
 
-function CreateCaseDialog({
+/**
+ * Candidate summary accepted as a pre-selection (from the Users tab, the
+ * superadmin can create a dossier directly for a specific candidate).
+ */
+export interface PreselectedCandidate {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+}
+
+export function CreateCaseDialog({
   open,
   onOpenChange,
-  agents,
+  agents: agentsProp,
   onSuccess,
+  preselectedCandidate,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  agents: UserListItem[];
+  /** Optional: when omitted, the dialog fetches the immigration agents itself. */
+  agents?: UserListItem[];
   onSuccess: (msg: string) => void;
+  /** When provided, the candidate is already chosen (no search needed). */
+  preselectedCandidate?: PreselectedCandidate | null;
 }) {
   const { toast } = useToast();
   const [candidateSearch, setCandidateSearch] = React.useState("");
@@ -1328,18 +1343,56 @@ function CreateCaseDialog({
   const [notes, setNotes] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
-  // Reset on open
+  // Self-fetch the immigration agents when the list is not provided
+  // (creation launched from the Users tab).
+  const [selfAgents, setSelfAgents] = React.useState<UserListItem[]>([]);
+  React.useEffect(() => {
+    if (!open || agentsProp) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const qs = new URLSearchParams({ role: "ImmigrationAgent", pageSize: "100" });
+        const res = await fetch(`/api/admin/users?${qs.toString()}`, {
+          credentials: "include",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as UsersListResponse;
+        if (!cancelled) setSelfAgents(data.users ?? []);
+      } catch {
+        // best-effort
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, agentsProp]);
+  const agents = agentsProp ?? selfAgents;
+
+  // Reset on open — with the pre-selected candidate when one is provided
+  // (creation launched from the Users tab).
   React.useEffect(() => {
     if (open) {
       setCandidateSearch("");
       setCandidateResults([]);
-      setCandidateId("");
-      setCandidatePicked(null);
+      if (preselectedCandidate) {
+        setCandidateId(preselectedCandidate.id);
+        setCandidatePicked({
+          id: preselectedCandidate.id,
+          email: preselectedCandidate.email,
+          role: "Candidate",
+          status: "Active",
+          firstName: preselectedCandidate.firstName,
+          lastName: preselectedCandidate.lastName,
+        });
+      } else {
+        setCandidateId("");
+        setCandidatePicked(null);
+      }
       setAgentId("unassigned");
       setPriority("Normal");
       setNotes("");
     }
-  }, [open]);
+  }, [open, preselectedCandidate]);
 
   // Debounced candidate search
   React.useEffect(() => {
