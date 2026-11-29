@@ -1287,13 +1287,21 @@ function SmtpSettingsCard() {
         credentials: "include",
         body: JSON.stringify({ to: testTo.trim() }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        warning?: string;
+      };
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Échec de l'envoi du test.");
       }
       toast({
-        title: "Email de test envoyé",
-        description: `Vérifiez la boîte de ${testTo.trim()}. L'envoi figure aussi dans le journal des emails.`,
+        title: data.warning
+          ? "Email de test envoyé (avec avertissement)"
+          : "Email de test envoyé",
+        description: data.warning
+          ? `${data.warning} Vérifiez la boîte de ${testTo.trim()}.`
+          : `Vérifiez la boîte de ${testTo.trim()}. L'envoi figure aussi dans le journal des emails.`,
       });
     } catch (e) {
       toast({

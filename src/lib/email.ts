@@ -90,15 +90,99 @@ export function buildFromLine(cfg: SmtpConfig): string {
   return `${name} <${email}>`;
 }
 
-async function deliver(
-  cfg: SmtpConfig,
-  input: SendEmailInput
-): Promise<{ provider: "smtp" | "log"; error?: string }> {
-  if (!isSmtpConfigured(cfg)) {
-    // No SMTP credentials: simulated sending (recorded in the journal).
-    return { provider: "log" };
+/**
+ * Node.js TLS error codes that indicate a server certificate problem
+ * (hostname mismatch, self-signed, expired, unknown issuer…).
+ * Very common on shared hosting where the mail server still presents the
+ * provider's default certificate instead of one issued for the mail domain.
+ */
+const TLS_CERT_ERROR_CODES = new Set([
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "CERT_HAS_EXPIRED",
+]);
+
+function isTlsCertError(e: unknown): boolean {
+  const err = e as { code?: string; message?: string };
+  if (err?.code && TLS_CERT_ERROR_CODES.has(err.code)) return true;
+  const msg = (err?.message ?? "").toLowerCase();
+  return (
+    msg.includes("does not match certificate") ||
+    msg.includes("self-signed certificate") ||
+    msg.includes("self signed certificate") ||
+    msg.includes("unable to verify the first certificate") ||
+    msg.includes("unable to get local issuer certificate")
+  );
+}
+
+/** Translate a raw SMTP error into a clear, actionable French message. */
+export function translateSmtpError(e: unknown, cfg?: SmtpConfig): string {
+  const err = e as { code?: string; responseCode?: number; message?: string; response?: string };
+  const raw = err?.message ?? "Échec de l'envoi SMTP.";
+  const lower = raw.toLowerCase();
+  const host = cfg?.host ? ` « ${cfg.host} »` : "";
+
+  if (isTlsCertError(e)) {
+    return `Le certificat SSL du serveur${host} ne couvre pas ce nom de domaine (certificat générique de l'hébergeur). Demandez à votre hébergeur d'installer un certificat valide pour ${cfg?.host ?? "votre serveur mail"} (AutoSSL / Let's Encrypt), ou utilisez le nom d'hôte technique fourni par votre hébergeur.`;
   }
-  try {
+  if (
+    lower.includes("authentication") ||
+    lower.includes("invalid login") ||
+    lower.includes("auth") ||
+    lower.includes("535") ||
+    lower.includes("530") ||
+    lower.includes("credentials")
+  ) {
+    return `Le serveur${host} a refusé les identifiants : vérifiez le nom d'utilisateur et le mot de passe SMTP.`;
+  }
+  if (
+    err?.code === "ENOTFOUND" ||
+    err?.code === "ECONNREFUSED" ||
+    err?.code === "ETIMEDOUT" ||
+    lower.includes("getaddrinfo") ||
+    lower.includes("timeout") ||
+    lower.includes("econnrefused") ||
+    lower.includes("etimedout")
+  ) {
+    return `Impossible de joindre le serveur${host} (port ${cfg?.port ?? "?"}) : vérifiez l'hôte, le port et que votre hébergeur autorise les connexions sortantes.`;
+  }
+  if (
+    lower.includes("sender address rejected") ||
+    lower.includes("not permitted") ||
+    lower.includes("relay access denied") ||
+    lower.includes("554")
+  ) {
+    return `Le serveur refuse l'expédition : vérifiez l'email de l'expéditeur (il doit appartenir à un domaine autorisé par le serveur SMTP).`;
+  }
+  return raw;
+}
+
+export interface SmtpSendResult {
+  ok: boolean;
+  /** Actionable French error message when ok is false. */
+  error?: string;
+  /** true when the send only succeeded because certificate verification was
+   *  relaxed (server certificate does not cover the configured hostname). */
+  tlsInsecure?: boolean;
+}
+
+/**
+ * Shared SMTP sender used by every outgoing email (notifications + test).
+ *
+ * Strategy: try a strict TLS connection first. If the failure is purely a
+ * server certificate problem (hostname mismatch / self-signed — frequent on
+ * shared hosting), retry once with certificate verification relaxed. The
+ * connection remains encrypted either way; only the server identity check is
+ * skipped on the retry, and the caller is informed via `tlsInsecure`.
+ */
+export async function sendViaSmtp(
+  cfg: SmtpConfig,
+  mail: { to: string; subject: string; text: string }
+): Promise<SmtpSendResult> {
+  const send = (rejectUnauthorized: boolean) => {
     const transport = nodemailer.createTransport({
       host: cfg.host,
       port: cfg.port || 587,
@@ -107,20 +191,52 @@ async function deliver(
         cfg.username && cfg.password
           ? { user: cfg.username, pass: cfg.password }
           : undefined,
+      tls: { rejectUnauthorized },
     });
-    await transport.sendMail({
+    return transport.sendMail({
       from: buildFromLine(cfg),
-      to: input.to,
-      subject: input.subject,
-      text: input.body,
+      to: mail.to,
+      subject: mail.subject,
+      text: mail.text,
     });
-    return { provider: "smtp" };
+  };
+
+  try {
+    await send(true);
+    return { ok: true };
   } catch (e) {
-    return {
-      provider: "smtp",
-      error: e instanceof Error ? e.message : "Échec de l'envoi SMTP.",
-    };
+    if (!isTlsCertError(e)) {
+      return { ok: false, error: translateSmtpError(e, cfg) };
+    }
+    // Certificate mismatch: retry with verification relaxed so shared-hosting
+    // setups keep working while a valid certificate is not installed yet.
+    try {
+      await send(false);
+      return { ok: true, tlsInsecure: true };
+    } catch (e2) {
+      return { ok: false, error: translateSmtpError(e2, cfg) };
+    }
   }
+}
+
+async function deliver(
+  cfg: SmtpConfig,
+  input: SendEmailInput
+): Promise<{ provider: "smtp" | "log"; error?: string; tlsInsecure?: boolean }> {
+  if (!isSmtpConfigured(cfg)) {
+    // No SMTP credentials: simulated sending (recorded in the journal).
+    return { provider: "log" };
+  }
+  const result = await sendViaSmtp(cfg, {
+    to: input.to,
+    subject: input.subject,
+    text: input.body,
+  });
+  return {
+    provider: "smtp",
+    error: result.error,
+    tlsInsecure: result.tlsInsecure,
+  };
 }
 
 /**
@@ -153,7 +269,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     }
 
     const cfg = await getActiveSmtpConfig();
-    const { provider, error } = await deliver(cfg, input);
+    const { provider, error, tlsInsecure } = await deliver(cfg, input);
     await db.emailLog
       .create({
         data: {
@@ -163,7 +279,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
           template: input.template,
           status: error ? "Failed" : "Sent",
           provider,
-          error: error ?? null,
+          error:
+            error ??
+            (tlsInsecure
+              ? `Envoyé avec un certificat SSL non vérifié : le certificat du serveur ne couvre pas « ${cfg.host} » (certificat générique de l'hébergeur). Connexion chiffrée, vérification du nom tolérée.`
+              : null),
           userId: input.userId ?? null,
         },
       })

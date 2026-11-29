@@ -12,8 +12,8 @@ import {
   isSmtpConfigured,
   buildFromLine,
   emailWrap,
+  sendViaSmtp,
 } from "@/lib/email";
-import nodemailer from "nodemailer";
 import { db } from "@/lib/db";
 
 /**
@@ -153,21 +153,7 @@ export async function POST(req: NextRequest) {
       "Si vous recevez cet email, votre configuration SMTP fonctionne.",
     ]);
 
-    let error: string | undefined;
-    try {
-      const transport = nodemailer.createTransport({
-        host: cfg.host,
-        port: cfg.port || 587,
-        secure: cfg.secure,
-        auth:
-          cfg.username && cfg.password
-            ? { user: cfg.username, pass: cfg.password }
-            : undefined,
-      });
-      await transport.sendMail({ from: buildFromLine(cfg), to, subject, text });
-    } catch (e) {
-      error = e instanceof Error ? e.message : "Échec de l'envoi SMTP.";
-    }
+    const result = await sendViaSmtp(cfg, { to, subject, text });
 
     await db.emailLog
       .create({
@@ -176,18 +162,31 @@ export async function POST(req: NextRequest) {
           subject,
           body: text,
           template: "account",
-          status: error ? "Failed" : "Sent",
+          status: result.ok ? "Sent" : "Failed",
           provider: "smtp",
-          error: error ?? null,
+          error:
+            result.error ??
+            (result.tlsInsecure
+              ? `Envoyé avec un certificat SSL non vérifié : le certificat du serveur ne couvre pas « ${cfg.host} » (certificat générique de l'hébergeur). Connexion chiffrée, vérification du nom tolérée.`
+              : null),
           userId: session.user.id,
         },
       })
       .catch(() => {});
 
-    if (error) {
-      return Response.json({ ok: false, error }, { status: 502 });
+    if (!result.ok) {
+      return Response.json(
+        { ok: false, error: result.error ?? "Échec de l'envoi SMTP." },
+        { status: 502 }
+      );
     }
-    return Response.json({ ok: true });
+    return Response.json({
+      ok: true,
+      tlsInsecure: result.tlsInsecure ?? false,
+      warning: result.tlsInsecure
+        ? `Attention : le certificat SSL du serveur « ${cfg.host} » ne couvre pas ce nom de domaine (certificat générique de l'hébergeur). L'email a bien été envoyé via une connexion chiffrée, mais sans vérification du nom. Pour une sécurité maximale, demandez à votre hébergeur d'installer un certificat valide pour « ${cfg.host} » (AutoSSL / Let's Encrypt) ou utilisez le nom d'hôte technique du serveur.`
+        : undefined,
+    });
   } catch (error) {
     return authErrorResponse(error);
   }
