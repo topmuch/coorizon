@@ -17,26 +17,33 @@ interface PartnerLogo {
   name: string;
   role: string;
   logo: string;
-  /** Mise en avant spéciale (entreprise porteuse du programme). */
+  /** Mise en avant spéciale : affichage sans cadre carré autour du logo. */
   highlight?: boolean;
 }
 
 /**
  * Institutional & business partners of COORIZON.
- * Display order: ACA, Unimpresa (programme lead), Croix-Rouge, CCJD, CFPAG.
+ * Display order: ACA (entreprise porteuse du programme), Unimpresa,
+ * Commune de Goudiry, Croix-Rouge, CCJD, CFPAG.
  * Logos are served from /public and harmonised in a single-size slider.
  */
 export const partnerLogos: PartnerLogo[] = [
   {
     name: "ACA Sarl",
-    role: "Partenaire commercial",
-    logo: "/partner-logo-2.jpg",
+    role: "Entreprise porteuse du programme Coorizon",
+    logo: "/partner-logo-2-hd.jpg",
   },
   {
     name: "Unimpresa Sicilia Sénégal SAS",
-    role: "Entreprise porteuse du programme Coorizon",
+    role: "Réseaux d'entreprises italiennes partenaires",
     logo: "/unimpresa-logo.png",
+    // Affiché sans cadre carré (demande explicite du client).
     highlight: true,
+  },
+  {
+    name: "Commune de Goudiry",
+    role: "Partenaire",
+    logo: "/partner-logo-goudiry.png",
   },
   {
     name: "Croix-Rouge Sénégalaise",
@@ -46,7 +53,7 @@ export const partnerLogos: PartnerLogo[] = [
   {
     name: "CCJD — Conseil Consultatif des Jeunes de Dakar",
     role: "Partenaire",
-    logo: "/partner-logo-4.jpg",
+    logo: "/partner-logo-ccjd.png",
   },
   {
     name: "CFPAG Goudiry",

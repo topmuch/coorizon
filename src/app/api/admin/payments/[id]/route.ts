@@ -6,6 +6,7 @@ import { requireSession, authErrorResponse } from "@/lib/auth/session";
 import { isAdmin } from "@/lib/permissions";
 import { audit } from "@/lib/auth/audit";
 import { notify } from "@/lib/notifications";
+import { formatAmount } from "@/lib/format-currency";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -148,15 +149,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     })) as PaymentWithRelations;
 
     // Notify the user that their payment has been refunded.
-    const formattedAmount = updated.amount.toLocaleString("fr-FR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    // Use the payment's own currency (FCFA by default) — not a hardcoded €.
+    const formattedAmount = formatAmount(updated.amount, updated.currency);
     await notify({
       userId: updated.userId,
       type: "Warning",
       title: "Paiement remboursé",
-      message: `Votre paiement de ${formattedAmount} € pour "${updated.description}" a été remboursé. Motif: ${refundReason}.`,
+      message: `Votre paiement de ${formattedAmount} pour "${updated.description}" a été remboursé. Motif: ${refundReason}.`,
       link: "dashboard?section=payments",
     });
 

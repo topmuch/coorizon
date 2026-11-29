@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/auth/audit";
 import { notify } from "@/lib/notifications";
 import { requireSession, authErrorResponse } from "@/lib/auth/session";
+import { formatAmount } from "@/lib/format-currency";
 import { findForfaitService } from "@/lib/forfait";
 
 /**
@@ -146,15 +147,13 @@ export async function POST(
     });
 
     // Notify the user — non-blocking.
-    const amountFormatted = confirmed.amount.toLocaleString("fr-FR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    // Use the payment's own currency (FCFA by default) — not a hardcoded €.
+    const amountFormatted = formatAmount(confirmed.amount, confirmed.currency);
     await notify({
       userId: session.user.id,
       type: "Success",
       title: "Paiement confirmé",
-      message: `Votre paiement de ${amountFormatted} € pour "${confirmed.description}" a été confirmé. Facture ${invoiceNumber}.`,
+      message: `Votre paiement de ${amountFormatted} pour "${confirmed.description}" a été confirmé. Facture ${invoiceNumber}.`,
       link: "dashboard?section=payments",
     });
 
