@@ -203,12 +203,12 @@ async function main() {
   // ── Services ────────────────────────────────────────────────
   if ((await db.service.count()) === 0) {
     const services = [
-      { name: "Formation Italien A1", description: "Accès complet A1.", category: "formation", price: 49, currency: "EUR", durationLabel: "3 mois" },
-      { name: "Formation Italien A2", description: "Parcours A2.", category: "formation", price: 59, currency: "EUR", durationLabel: "3 mois" },
-      { name: "Formation Italien B1", description: "Italien professionnel.", category: "formation", price: 79, currency: "EUR", durationLabel: "4 mois" },
-      { name: "Pack Accompagnement Immigration", description: "Accompagnement complet.", category: "accompagnement", price: 199, currency: "EUR", durationLabel: "Until departure" },
-      { name: "Abonnement Entreprise Premium", description: "Offres illimitées.", category: "abonnement", price: 99, currency: "EUR", durationLabel: "1 mois" },
-      { name: "Session Coaching Entretien", description: "1h coaching individuel.", category: "accompagnement", price: 39, currency: "EUR", durationLabel: "1 session" },
+      { name: "Formation Italien A1", description: "Accès complet A1.", category: "formation", price: 32000, currency: "FCFA", durationLabel: "3 mois" },
+      { name: "Formation Italien A2", description: "Parcours A2.", category: "formation", price: 39000, currency: "FCFA", durationLabel: "3 mois" },
+      { name: "Formation Italien B1", description: "Italien professionnel.", category: "formation", price: 52000, currency: "FCFA", durationLabel: "4 mois" },
+      { name: "Pack Accompagnement Immigration", description: "Accompagnement complet.", category: "accompagnement", price: 130000, currency: "FCFA", durationLabel: "Until departure" },
+      { name: "Abonnement Entreprise Premium", description: "Offres illimitées.", category: "abonnement", price: 65000, currency: "FCFA", durationLabel: "1 mois" },
+      { name: "Session Coaching Entretien", description: "1h coaching individuel.", category: "accompagnement", price: 26000, currency: "FCFA", durationLabel: "1 session" },
     ];
     for (const s of services) await db.service.create({ data: s });
     console.log("✓ 6 services seeded");

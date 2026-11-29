@@ -1,10 +1,11 @@
 /**
  * Currency formatting shared across the back-office and the candidate space.
- * Supports EUR, USD, GBP and FCFA / XOF (no decimals, suffix).
+ * Supports FCFA / XOF (no decimals, suffix), EUR, USD and GBP.
+ * FCFA is the platform default (COORIZON serves Senegalese candidates).
  */
 
-export function formatAmount(amount: number, currency: string = "EUR"): string {
-  const cur = (currency || "EUR").toUpperCase();
+export function formatAmount(amount: number, currency: string = "FCFA"): string {
+  const cur = (currency || "FCFA").toUpperCase();
   const value = Number.isFinite(amount) ? amount : 0;
   if (cur === "FCFA" || cur === "XOF" || cur === "XAF") {
     return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`;

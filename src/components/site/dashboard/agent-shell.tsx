@@ -71,16 +71,16 @@ export function AgentShell({ section, children }: AgentShellProps) {
 
   const SidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="border-b p-4">
+      <div className="border-b border-black/10 p-4">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 border border-border">
-            <AvatarFallback className="bg-brand/10 text-brand">{initials}</AvatarFallback>
+          <Avatar className="h-10 w-10 border border-black/20">
+            <AvatarFallback className="bg-black/10 text-black">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-foreground">
+            <div className="truncate text-sm font-semibold text-black">
               {user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : ""}
             </div>
-            <Badge variant="secondary" className="mt-0.5 text-[10px] font-normal">{roleLabel}</Badge>
+            <Badge variant="secondary" className="mt-0.5 border-transparent bg-black/10 text-[10px] font-normal text-black">{roleLabel}</Badge>
           </div>
         </div>
       </div>
@@ -97,7 +97,7 @@ export function AgentShell({ section, children }: AgentShellProps) {
                     "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
                     active
                       ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      : "text-black hover:bg-black/10 hover:text-black"
                   )}
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
@@ -109,16 +109,16 @@ export function AgentShell({ section, children }: AgentShellProps) {
         </ul>
       </nav>
 
-      <div className="border-t p-3">
+      <div className="border-t border-black/10 p-3">
         <Button
           variant="ghost"
-          className="w-full justify-start text-muted-foreground"
+          className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
           {theme === "dark" ? "Mode clair" : "Mode sombre"}
         </Button>
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={handleSignOut}>
+        <Button variant="ghost" className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black" onClick={handleSignOut}>
           <LogOut className="mr-2 h-4 w-4" />
           Se déconnecter
         </Button>
@@ -130,8 +130,8 @@ export function AgentShell({ section, children }: AgentShellProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-card lg:block">
-        <div className="flex h-16 items-center border-b px-5">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-black/10 bg-gold text-black lg:block">
+        <div className="flex h-16 items-center border-b border-black/10 px-5">
           <button onClick={() => navigate("home")} aria-label="Accueil COORIZON" className="flex items-center gap-2">
             <Logo size="sm" />
             <span className="rounded bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary-foreground">Agent</span>
@@ -151,9 +151,9 @@ export function AgentShell({ section, children }: AgentShellProps) {
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[280px] p-0">
+          <SheetContent side="left" className="w-[280px] border-r border-black/10 bg-gold p-0 text-black">
             <SheetTitle className="sr-only">Menu agent</SheetTitle>
-            <div className="flex h-16 items-center border-b px-5">
+            <div className="flex h-16 items-center border-b border-black/10 px-5">
               <Logo size="sm" />
             </div>
             {SidebarContent}

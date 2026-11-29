@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
  *  - description : non-empty string
  *  - category    : one of formation | accompagnement | abonnement | autre
  *  - price       : finite number > 0
- *  - currency    : optional, defaults to "EUR"
+ *  - currency    : optional, defaults to "FCFA"
  *  - durationLabel: optional, stored as null when blank
  *  - isPublished : optional boolean, defaults to true
  */
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const currency = toOptionalString(body.currency) ?? "EUR";
+    const currency = toOptionalString(body.currency) ?? "FCFA";
     const durationLabel = toOptionalString(body.durationLabel);
     const isPublished =
       typeof body.isPublished === "boolean" ? body.isPublished : true;

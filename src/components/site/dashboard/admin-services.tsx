@@ -151,15 +151,23 @@ const CATEGORY_VALUES: ServiceCategory[] = [
 // ─── Formatters ────────────────────────────────────────────────────────────
 
 /**
- * Format a price as "X €" (or "X {currency}" for non-EUR currencies).
- * Uses the fr-FR locale grouping so 1200 → "1 200,00 €".
+ * Format a price for display. FCFA / XOF render without decimals
+ * ("32 000 FCFA"); EUR renders with two decimals ("49,00 €");
+ * other currencies keep two decimals with their code as suffix.
+ * Uses the fr-FR locale grouping so 32000 → "32 000".
  */
 function formatPrice(price: number, currency: string): string {
+  const cur = (currency || "FCFA").toUpperCase();
+  if (cur === "FCFA" || cur === "XOF" || cur === "XAF") {
+    return `${price.toLocaleString("fr-FR", {
+      maximumFractionDigits: 0,
+    })} FCFA`;
+  }
   const formatted = price.toLocaleString("fr-FR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  if (currency.toUpperCase() === "EUR") {
+  if (cur === "EUR") {
     return `${formatted} €`;
   }
   return `${formatted} ${currency}`;
@@ -183,7 +191,7 @@ const EMPTY_FORM: ServiceFormState = {
   description: "",
   category: "formation",
   price: "",
-  currency: "EUR",
+  currency: "FCFA",
   durationLabel: "",
   isPublished: true,
 };
@@ -302,7 +310,7 @@ export function AdminServices() {
         description: form.description.trim(),
         category: form.category,
         price,
-        currency: form.currency.trim() || "EUR",
+        currency: form.currency.trim() || "FCFA",
         durationLabel: form.durationLabel.trim() || null,
         isPublished: form.isPublished,
       };
@@ -703,7 +711,7 @@ export function AdminServices() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, currency: e.target.value }))
                   }
-                  placeholder="EUR"
+                  placeholder="FCFA"
                 />
               </div>
             </div>

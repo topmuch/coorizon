@@ -121,12 +121,13 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat("fr-FR").format(value);
 }
 
+/**
+ * Revenue formatting — FCFA (fr-FR grouping, no decimals).
+ */
 function formatEuro(value: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
+  return `${new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 0,
-  }).format(value);
+  }).format(value)} FCFA`;
 }
 
 // ---------------------------------------------------------------------------

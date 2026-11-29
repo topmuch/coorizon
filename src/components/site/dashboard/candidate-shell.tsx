@@ -136,23 +136,23 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
 
   const SidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="border-b p-4">
+      <div className="border-b border-black/10 p-4">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 border border-border">
-            <AvatarFallback className="bg-brand/10 text-brand">{initials}</AvatarFallback>
+          <Avatar className="h-10 w-10 border border-black/20">
+            <AvatarFallback className="bg-black/10 text-black">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-foreground">
+            <div className="truncate text-sm font-semibold text-black">
               {user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : ""}
             </div>
-            <Badge variant="secondary" className="mt-0.5 text-[10px] font-normal">
+            <Badge variant="secondary" className="mt-0.5 border-transparent bg-black/10 text-[10px] font-normal text-black">
               {user ? ROLE_LABELS[user.role as keyof typeof ROLE_LABELS] ?? user.role : ""}
             </Badge>
           </div>
         </div>
         {!hasFullAccess && (
           <Badge
-            className="mt-2 w-fit border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+            className="mt-2 w-fit border border-black/30 bg-white/80 text-black"
             variant="outline"
           >
             Accès limité — forfait requis
@@ -173,14 +173,14 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
                     "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
                     active
                       ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      : "text-black hover:bg-black/10 hover:text-black",
                     isForfaitItem &&
                       !active &&
-                      "border border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+                      "border border-black/40 bg-white/70 text-black hover:bg-white/90"
                   )}
                   aria-current={active ? "page" : undefined}
                 >
-                  <item.icon className={cn("h-4 w-4 shrink-0", isForfaitItem && !active && "text-amber-600 dark:text-amber-400")} />
+                  <item.icon className={cn("h-4 w-4 shrink-0", isForfaitItem && !active && "text-black")} />
                   <span className="flex-1 truncate">{item.label}</span>
                   {item.id === "notifications" && unreadNotifications > 0 && (
                     <span
@@ -206,7 +206,7 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
                         "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                         active
                           ? "bg-primary-foreground/20 text-primary-foreground"
-                          : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+                          : "bg-black/10 text-black"
                       )}
                     >
                       {formatAmount(access.forfait.amount, access.forfait.currency)}
@@ -219,16 +219,16 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
         </ul>
       </nav>
 
-      <div className="border-t p-3">
+      <div className="border-t border-black/10 p-3">
         <Button
           variant="ghost"
-          className="w-full justify-start text-muted-foreground"
+          className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
           {theme === "dark" ? "Mode clair" : "Mode sombre"}
         </Button>
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={handleSignOut}>
+        <Button variant="ghost" className="w-full justify-start text-black/80 hover:bg-black/10 hover:text-black" onClick={handleSignOut}>
           <LogOut className="mr-2 h-4 w-4" />
           Se déconnecter
         </Button>
@@ -241,8 +241,8 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-card lg:block">
-        <div className="flex h-16 items-center border-b px-5">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-black/10 bg-gold text-black lg:block">
+        <div className="flex h-16 items-center border-b border-black/10 px-5">
           <button onClick={() => navigate("home")} aria-label="Accueil COORIZON">
             <Logo size="sm" />
           </button>
@@ -267,9 +267,9 @@ export function CandidateShell({ section, children }: CandidateShellProps) {
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[280px] p-0">
+          <SheetContent side="left" className="w-[280px] border-r border-black/10 bg-gold p-0 text-black">
             <SheetTitle className="sr-only">Menu candidat</SheetTitle>
-            <div className="flex h-16 items-center border-b px-5">
+            <div className="flex h-16 items-center border-b border-black/10 px-5">
               <Logo size="sm" />
             </div>
             {SidebarContent}

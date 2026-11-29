@@ -256,7 +256,7 @@ export function CandidatePayments() {
     .reduce((sum, p) => sum + p.amount, 0);
   const pendingCount = payments.filter((p) => p.status === "Pending").length;
   const paidCurrency =
-    payments.find((p) => p.status === "Paid")?.currency ?? "EUR";
+    payments.find((p) => p.status === "Paid")?.currency ?? "FCFA";
 
   // ─── Loading state ──────────────────────────────────────────────────────
   if (loading) {

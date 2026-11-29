@@ -199,16 +199,28 @@ function formatDateTimeFr(iso: string | null): string {
   );
 }
 
-function formatEuro(amount: number, currency = "EUR"): string {
+/**
+ * Currency-aware amount formatting. FCFA / XOF render without decimals
+ * ("380 000 FCFA"); EUR keeps two decimals ("49,00 €"); other currencies
+ * keep two decimals followed by their code.
+ */
+function formatEuro(amount: number, currency = "FCFA"): string {
+  const cur = (currency || "FCFA").toUpperCase();
+  if (cur === "FCFA" || cur === "XOF" || cur === "XAF") {
+    return `${amount.toLocaleString("fr-FR", {
+      maximumFractionDigits: 0,
+    })} FCFA`;
+  }
   return `${amount.toLocaleString("fr-FR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })} €`;
+  })} ${cur === "EUR" ? "€" : cur}`;
 }
 
 function currencySymbol(currency: string): string {
   if (currency === "EUR") return "€";
   if (currency === "USD") return "$";
+  if (currency === "FCFA" || currency === "XOF" || currency === "XAF") return "FCFA";
   return currency;
 }
 

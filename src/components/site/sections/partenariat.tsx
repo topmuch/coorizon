@@ -108,12 +108,21 @@ export function PartnerLogoSlider({ className }: { className?: string }) {
             >
               <div
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-3 rounded-xl border bg-card p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md",
-                  partner.highlight ? "border-brand/50 ring-1 ring-brand/20" : "border-border"
+                  "flex h-full flex-col items-center justify-center gap-3 rounded-xl p-5 text-center transition-all hover:-translate-y-0.5",
+                  // Unimpresa (highlight) : logo libre, sans cadre ni carte autour.
+                  partner.highlight
+                    ? ""
+                    : "border border-border bg-card shadow-sm hover:shadow-md"
                 )}
               >
-                {/* Logo harmonisé : même boîte pour tous (hauteur fixe, object-contain) */}
-                <div className="flex h-28 w-full items-center justify-center rounded-lg bg-white p-2 ring-1 ring-border/50">
+                {/* Logo harmonisé : même boîte pour tous (hauteur fixe, object-contain).
+                    Sans cadre blanc/ring pour l'entrée mise en avant (Unimpresa). */}
+                <div
+                  className={cn(
+                    "flex h-28 w-full items-center justify-center",
+                    partner.highlight ? "" : "rounded-lg bg-white p-2 ring-1 ring-border/50"
+                  )}
+                >
                   <Image
                     src={partner.logo}
                     alt={`Logo ${partner.name}`}
