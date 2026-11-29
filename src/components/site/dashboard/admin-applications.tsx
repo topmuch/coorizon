@@ -59,6 +59,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatAmount } from "@/lib/format-currency";
 import {
   Pagination,
   PaginationContent,
@@ -77,7 +78,18 @@ type ApplicationStatus =
   | "Offered"
   | "Accepted"
   | "Rejected"
-  | "Withdrawn";
+  | "Withdrawn"
+  | "FormationPaid"
+  | "FormationPending";
+
+type ItemKind = "offer" | "formation";
+
+interface PaymentSummary {
+  amount: number;
+  currency: string;
+  paidAt: string | null;
+  invoiceNumber: string | null;
+}
 
 interface CandidateProfileSummary {
   desiredJob: string | null;
@@ -115,6 +127,8 @@ interface ApplicationListItem {
   id: string;
   candidateId: string;
   jobOfferId: string;
+  /** "offer" = candidature d'offre d'emploi · "formation" = inscription + paiement du forfait formation. */
+  kind?: ItemKind;
   status: ApplicationStatus;
   coverLetter: string | null;
   recruiterNote: string | null;
@@ -123,6 +137,8 @@ interface ApplicationListItem {
   updatedAt: string;
   candidate: CandidateSummary;
   jobOffer: JobOfferSummary;
+  /** Renseigné uniquement pour kind = "formation". */
+  payment?: PaymentSummary | null;
 }
 
 interface ApplicationsListResponse {
@@ -183,6 +199,18 @@ function getStatusMeta(status: ApplicationStatus): StatusMeta {
         label: "Retirée",
         className: "bg-muted text-muted-foreground border border-border",
         dotClassName: "bg-muted-foreground",
+      };
+    case "FormationPaid":
+      return {
+        label: "Formation payée",
+        className: "bg-brand-green text-white border border-brand-green",
+        dotClassName: "bg-white",
+      };
+    case "FormationPending":
+      return {
+        label: "Paiement formation en attente",
+        className: "bg-amber-50 text-amber-800 border border-amber-200",
+        dotClassName: "bg-amber-500",
       };
     default:
       return {
@@ -250,6 +278,8 @@ import { SENEGAL_REGIONS } from "@/lib/senegal-data";
 const PAGE_SIZE = 20;
 
 const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
+  { value: "FormationPaid", label: "Formation payée" },
+  { value: "FormationPending", label: "Paiement formation en attente" },
   { value: "Submitted", label: "Candidature envoyée" },
   { value: "Preselected", label: "Présélectionné" },
   { value: "Interview", label: "Entretien" },
@@ -258,6 +288,10 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
   { value: "Rejected", label: "Refusée" },
   { value: "Withdrawn", label: "Retirée" },
 ];
+
+function isFormation(item: ApplicationListItem): boolean {
+  return item.kind === "formation";
+}
 
 // ─── Component ─────────────────────────────────────────────────────────────
 
@@ -399,14 +433,26 @@ export function AdminApplications() {
       styles: { font: "helvetica", fontSize: 9, cellPadding: 5 },
       headStyles: { fillColor: [40, 60, 90], textColor: 255 },
       head: [["Candidature", ""]],
-      body: [
-        ["Offre", pdfSafe(app.jobOffer.title)],
-        ["Entreprise", pdfSafe(app.jobOffer.company.legalName)],
-        ["Ville de l'offre", app.jobOffer.city ?? "-"],
-        ["Statut", pdfSafe(getStatusMeta(app.status).label)],
-        ["Envoyee le", formatDateTimeFr(app.createdAt)],
-        ["Derniere mise a jour", formatDateTimeFr(app.updatedAt)],
-      ],
+      body: isFormation(app)
+        ? [
+            ["Type", "Inscription à la formation (forfait)"],
+            [
+              "Montant",
+              app.payment ? pdfSafe(formatAmount(app.payment.amount, app.payment.currency)) : "-",
+            ],
+            ["Facture", pdfSafe(app.payment?.invoiceNumber) || "-"],
+            ["Statut", pdfSafe(getStatusMeta(app.status).label)],
+            ["Demande créée le", formatDateTimeFr(app.createdAt)],
+            ["Derniere mise a jour", formatDateTimeFr(app.updatedAt)],
+          ]
+        : [
+            ["Offre", pdfSafe(app.jobOffer.title)],
+            ["Entreprise", pdfSafe(app.jobOffer.company.legalName)],
+            ["Ville de l'offre", app.jobOffer.city ?? "-"],
+            ["Statut", pdfSafe(getStatusMeta(app.status).label)],
+            ["Envoyee le", formatDateTimeFr(app.createdAt)],
+            ["Derniere mise a jour", formatDateTimeFr(app.updatedAt)],
+          ],
       theme: "grid",
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 180 } },
     });
@@ -547,7 +593,7 @@ export function AdminApplications() {
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Vue globale de toutes les candidatures de la plateforme, toutes entreprises confondues.
+          Vue globale de toutes les candidatures de la plateforme : offres d'emploi et inscriptions à la formation (candidatures payées), toutes entreprises confondues.
         </p>
       </header>
 
@@ -884,15 +930,24 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1.5">
-          <Briefcase className="h-3.5 w-3.5 text-brand" />
+          {isFormation(application) ? (
+            <GraduationCap className="h-3.5 w-3.5 text-brand-green" />
+          ) : (
+            <Briefcase className="h-3.5 w-3.5 text-brand" />
+          )}
           <span className="truncate text-sm text-navy">{application.jobOffer.title}</span>
         </div>
-        {application.jobOffer.city && (
+        {isFormation(application) && application.payment ? (
+          <div className="mt-0.5 text-xs font-medium text-brand-green">
+            {formatAmount(application.payment.amount, application.payment.currency)}
+            {application.payment.invoiceNumber ? ` · Fact. ${application.payment.invoiceNumber}` : ""}
+          </div>
+        ) : application.jobOffer.city ? (
           <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
             <MapPin className="h-3 w-3" />
             {application.jobOffer.city}
           </div>
-        )}
+        ) : null}
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1.5">
@@ -964,9 +1019,21 @@ function ApplicationCardMobile({ application, onDetails }: ApplicationRowProps) 
 
         <div className="space-y-1 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
-            <Briefcase className="h-3 w-3 text-brand" />
+            {isFormation(application) ? (
+              <GraduationCap className="h-3 w-3 text-brand-green" />
+            ) : (
+              <Briefcase className="h-3 w-3 text-brand" />
+            )}
             <span className="truncate text-navy">{application.jobOffer.title}</span>
           </div>
+          {isFormation(application) && application.payment ? (
+            <div className="flex items-center gap-1.5">
+              <Calendar className="h-3 w-3" />
+              <span className="font-medium text-brand-green">
+                {formatAmount(application.payment.amount, application.payment.currency)}
+              </span>
+            </div>
+          ) : null}
           <div className="flex items-center gap-1.5">
             <Building2 className="h-3 w-3" />
             <span className="truncate">{application.jobOffer.company.legalName}</span>
@@ -1099,8 +1166,12 @@ function ApplicationDetailContent({
       {/* Offer details */}
       <section className="space-y-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-navy">
-          <Briefcase className="h-4 w-4 text-brand" />
-          Offre visée
+          {isFormation(application) ? (
+            <GraduationCap className="h-4 w-4 text-brand-green" />
+          ) : (
+            <Briefcase className="h-4 w-4 text-brand" />
+          )}
+          {isFormation(application) ? "Formation souscrite" : "Offre visée"}
         </h4>
         <div className="grid grid-cols-1 gap-2 rounded-md border bg-card p-3 text-sm sm:grid-cols-2">
           <div>
@@ -1119,6 +1190,45 @@ function ApplicationDetailContent({
           )}
         </div>
       </section>
+
+      {/* Formation payment details */}
+      {isFormation(application) && application.payment && (
+        <section className="space-y-2">
+          <h4 className="flex items-center gap-2 text-sm font-semibold text-navy">
+            <GraduationCap className="h-4 w-4 text-brand-green" />
+            Paiement de la formation
+          </h4>
+          <div className="grid grid-cols-1 gap-2 rounded-md border border-brand-green/30 bg-brand-green/5 p-3 text-sm sm:grid-cols-2">
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Montant</div>
+              <div className="font-semibold text-brand-green">
+                {formatAmount(application.payment.amount, application.payment.currency)}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Statut du paiement</div>
+              <div className={application.status === "FormationPaid" ? "font-semibold text-brand-green" : "font-semibold text-amber-700"}>
+                {application.status === "FormationPaid" ? "Payée" : "En attente de paiement"}
+              </div>
+            </div>
+            {application.payment.invoiceNumber && (
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Facture</div>
+                <div className="text-navy">{application.payment.invoiceNumber}</div>
+              </div>
+            )}
+            {application.payment.paidAt && (
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Payée le</div>
+                <div className="flex items-center gap-1.5 text-navy">
+                  <Calendar className="h-3.5 w-3.5 text-brand-green" />
+                  {formatDateTimeFr(application.payment.paidAt)}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Cover letter */}
       {application.coverLetter && (
