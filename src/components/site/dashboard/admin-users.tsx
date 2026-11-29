@@ -989,7 +989,7 @@ export function AdminUsers() {
                         <div className="flex items-center gap-3">
                           <AvatarInitials user={u} />
                           <div className="min-w-0">
-                            <div className="truncate font-medium text-ink">
+                            <div className="whitespace-normal break-words font-medium text-ink">
                               {fullName(u)}
                             </div>
                             {u.recruiterProfile?.company?.legalName && (
@@ -1066,7 +1066,7 @@ export function AdminUsers() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="truncate font-semibold text-ink">
+                          <div className="whitespace-normal break-words font-semibold text-ink">
                             {fullName(u)}
                           </div>
                           <div className="truncate text-xs text-muted-foreground">

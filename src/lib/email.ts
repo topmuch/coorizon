@@ -180,7 +180,13 @@ export interface SmtpSendResult {
  */
 export async function sendViaSmtp(
   cfg: SmtpConfig,
-  mail: { to: string; subject: string; text: string }
+  mail: {
+    to: string;
+    subject: string;
+    text: string;
+    /** Optional file attachments (e.g. the candidatures PDF exported by the admin). */
+    attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
+  }
 ): Promise<SmtpSendResult> {
   const send = (rejectUnauthorized: boolean) => {
     const transport = nodemailer.createTransport({
@@ -198,6 +204,9 @@ export async function sendViaSmtp(
       to: mail.to,
       subject: mail.subject,
       text: mail.text,
+      ...(mail.attachments && mail.attachments.length > 0
+        ? { attachments: mail.attachments }
+        : {}),
     });
   };
 

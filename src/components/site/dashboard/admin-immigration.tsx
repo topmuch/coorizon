@@ -1334,10 +1334,10 @@ export function CreateCaseDialog({
 }) {
   const { toast } = useToast();
   const [candidateSearch, setCandidateSearch] = React.useState("");
-  const [candidateResults, setCandidateResults] = React.useState<UserListItem[]>([]);
+  const [candidates, setCandidates] = React.useState<UserListItem[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = React.useState(false);
   const [candidateId, setCandidateId] = React.useState<string>("");
   const [candidatePicked, setCandidatePicked] = React.useState<UserListItem | null>(null);
-  const [searching, setSearching] = React.useState(false);
   const [agentId, setAgentId] = React.useState<string>("unassigned");
   const [priority, setPriority] = React.useState<string>("Normal");
   const [notes, setNotes] = React.useState("");
@@ -1373,7 +1373,6 @@ export function CreateCaseDialog({
   React.useEffect(() => {
     if (open) {
       setCandidateSearch("");
-      setCandidateResults([]);
       if (preselectedCandidate) {
         setCandidateId(preselectedCandidate.id);
         setCandidatePicked({
@@ -1394,40 +1393,62 @@ export function CreateCaseDialog({
     }
   }, [open, preselectedCandidate]);
 
-  // Debounced candidate search
+  // Load ALL candidates once when the dialog opens. The picker then filters
+  // them client-side (recherche par nom / prénom, insensible à la casse) and
+  // exposes a selector listing the full names — the previous server-side
+  // search was unreliable (SQLite « contains » est sensible à la casse).
   React.useEffect(() => {
     if (!open) return;
-    const q = candidateSearch.trim();
-    if (q.length < 2) {
-      setCandidateResults([]);
-      return;
-    }
     let cancelled = false;
-    setSearching(true);
-    const t = setTimeout(async () => {
+    setLoadingCandidates(true);
+    (async () => {
       try {
-        const qs = new URLSearchParams({
-          role: "Candidate",
-          q,
-          pageSize: "20",
-        });
-        const res = await fetch(`/api/admin/users?${qs.toString()}`, {
-          credentials: "include",
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as UsersListResponse;
-        if (!cancelled) setCandidateResults(data.users ?? []);
+        const acc: UserListItem[] = [];
+        for (let page = 1; page <= 5; page++) {
+          const qs = new URLSearchParams({
+            role: "Candidate",
+            page: String(page),
+            pageSize: "100",
+          });
+          const res = await fetch(`/api/admin/users?${qs.toString()}`, {
+            credentials: "include",
+          });
+          if (!res.ok) break;
+          const data = (await res.json()) as UsersListResponse;
+          acc.push(...(data.users ?? []));
+          if (acc.length >= (data.total ?? 0)) break;
+        }
+        if (!cancelled) setCandidates(acc);
       } catch {
-        // ignore
+        // best-effort — the selector stays empty and shows the load state
       } finally {
-        if (!cancelled) setSearching(false);
+        if (!cancelled) setLoadingCandidates(false);
       }
-    }, 300);
+    })();
     return () => {
       cancelled = true;
-      clearTimeout(t);
     };
-  }, [candidateSearch, open]);
+  }, [open]);
+
+  // Client-side filtered candidate list (nom + prénom + email, case-insensitive).
+  const filteredCandidates = React.useMemo(() => {
+    const q = candidateSearch.trim().toLowerCase();
+    const sorted = [...candidates].sort((a, b) => {
+      const na = fullName(a.firstName, a.lastName) || a.email;
+      const nb = fullName(b.firstName, b.lastName) || b.email;
+      return na.localeCompare(nb);
+    });
+    if (!q) return sorted;
+    return sorted.filter((u) => {
+      const combined = `${u.firstName ?? ""} ${u.lastName ?? ""}`.toLowerCase();
+      return (
+        combined.includes(q) ||
+        (u.firstName ?? "").toLowerCase().includes(q) ||
+        (u.lastName ?? "").toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
+      );
+    });
+  }, [candidates, candidateSearch]);
 
   const handleSubmit = async () => {
     if (!candidateId) {
@@ -1515,47 +1536,54 @@ export function CreateCaseDialog({
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="cand-search"
-                    placeholder="Rechercher par nom, prénom ou email…"
+                    placeholder="Rechercher par nom ou prénom…"
                     className="pl-9"
                     value={candidateSearch}
                     onChange={(e) => setCandidateSearch(e.target.value)}
                   />
                 </div>
-                {searching ? (
-                  <p className="text-xs text-muted-foreground">Recherche…</p>
-                ) : null}
-                {candidateResults.length > 0 ? (
-                  <ul className="max-h-48 overflow-y-auto rounded-md border border-border bg-card">
-                    {candidateResults.map((u) => (
-                      <li key={u.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCandidatePicked(u);
-                            setCandidateId(u.id);
-                            setCandidateResults([]);
-                            setCandidateSearch("");
-                          }}
-                          className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-accent"
-                        >
-                          <span className="font-medium text-navy">
-                            {fullName(u.firstName, u.lastName) || u.email}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {u.email}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {candidateSearch.trim().length >= 2 &&
-                !searching &&
-                candidateResults.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    Aucun candidat trouvé.
-                  </p>
-                ) : null}
+                <Select
+                  value={candidateId || undefined}
+                  onValueChange={(v) => {
+                    const u = candidates.find((c) => c.id === v);
+                    if (u) {
+                      setCandidatePicked(u);
+                      setCandidateId(u.id);
+                    }
+                  }}
+                  disabled={loadingCandidates}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={
+                        loadingCandidates
+                          ? "Chargement des candidats…"
+                          : "Sélectionner un candidat dans la liste"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filteredCandidates.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-muted-foreground">
+                        {loadingCandidates
+                          ? "Chargement de la liste…"
+                          : "Aucun candidat ne correspond à la recherche."}
+                      </p>
+                    ) : (
+                      filteredCandidates.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {fullName(u.firstName, u.lastName) || u.email}
+                          {u.email ? ` — ${u.email}` : ""}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {loadingCandidates
+                    ? "Chargement de la liste des candidats…"
+                    : `${filteredCandidates.length} candidat(s) affiché(s) — filtrez par nom ou prénom puis sélectionnez dans la liste.`}
+                </p>
               </>
             )}
           </div>

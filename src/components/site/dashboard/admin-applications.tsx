@@ -25,6 +25,7 @@ import {
   Phone,
   GraduationCap,
   Plane,
+  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +64,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatAmount } from "@/lib/format-currency";
+import { cn } from "@/lib/utils";
 import {
   Pagination,
   PaginationContent,
@@ -293,6 +298,18 @@ function isFormation(item: ApplicationListItem): boolean {
   return item.kind === "formation";
 }
 
+// ─── Export / email defaults ────────────────────────────────────────────────
+
+const DEFAULT_EXPORT_SUBJECT = "Liste des candidats — COORIZON";
+
+const DEFAULT_EXPORT_BODY = `Monsieur,
+
+Veuillez trouver ci-joint la liste des candidats sélectionnés (fichier PDF).
+
+Restant à votre disposition pour toute information complémentaire, je vous prie d'agréer, Monsieur, l'expression de mes salutations distinguées.
+
+— L'équipe COORIZON`; 
+
 // ─── Component ─────────────────────────────────────────────────────────────
 
 export function AdminApplications() {
@@ -311,8 +328,20 @@ export function AdminApplications() {
   // Details dialog
   const [detailApp, setDetailApp] = React.useState<ApplicationListItem | null>(null);
 
-  // PDF export state
-  const [exporting, setExporting] = React.useState(false);
+  // Export / email dialog state
+  const [showExportDialog, setShowExportDialog] = React.useState(false);
+  const [allApps, setAllApps] = React.useState<ApplicationListItem[]>([]);
+  const [loadingAll, setLoadingAll] = React.useState(false);
+  const [exportCentre, setExportCentre] = React.useState("all");
+  const [exportDate, setExportDate] = React.useState("all");
+  const [exportCandidate, setExportCandidate] = React.useState("all");
+  const [exportMode, setExportMode] = React.useState<"pdf" | "email">("pdf");
+  const [mailTo, setMailTo] = React.useState("");
+  const [mailSubject, setMailSubject] = React.useState(DEFAULT_EXPORT_SUBJECT);
+  const [mailBody, setMailBody] = React.useState(DEFAULT_EXPORT_BODY);
+  const [savingPdf, setSavingPdf] = React.useState(false);
+  const [sendingMail, setSendingMail] = React.useState(false);
+  const { toast } = useToast();
 
   // Add application dialog
   const [showAddDialog, setShowAddDialog] = React.useState(false);
@@ -493,71 +522,230 @@ export function AdminApplications() {
     doc.save(`dossier-candidature-${slugify(fullNameOf(c))}-${formatDateFr(app.createdAt).replaceAll("/", "-")}.pdf`);
   };
 
-  // ─── PDF export: list of candidatures (current filters, up to 200) ────
-  const exportListPdf = async () => {
-    setExporting(true);
+  // ─── Export list: choose candidates (centre / date / one candidate / all)
+  //     then download a PDF or send it by email with the PDF attached ────────
+
+  const openExportDialog = async () => {
+    setShowExportDialog(true);
+    setLoadingAll(true);
     try {
-      const qs = new URLSearchParams();
-      if (statusFilter !== "all") qs.set("status", statusFilter);
-      if (departmentFilter !== "all") qs.set("department", departmentFilter);
-      if (appliedSearch.trim()) qs.set("q", appliedSearch.trim());
-      qs.set("page", "1");
-      qs.set("pageSize", "200");
-      const res = await fetch(`/api/admin/applications?${qs.toString()}`, {
-        credentials: "include",
+      const acc: ApplicationListItem[] = [];
+      for (let p = 1; p <= 5; p++) {
+        const res = await fetch(`/api/admin/applications?page=${p}&pageSize=100`, {
+          credentials: "include",
+        });
+        if (!res.ok) throw new Error("Impossible de charger les candidatures.");
+        const data = (await res.json()) as ApplicationsListResponse;
+        acc.push(...data.applications);
+        if (acc.length >= data.total) break;
+      }
+      setAllApps(acc);
+      setExportCentre("all");
+      setExportDate("all");
+      setExportCandidate("all");
+      setExportMode("pdf");
+      setMailTo("");
+      setMailSubject(DEFAULT_EXPORT_SUBJECT);
+      setMailBody(DEFAULT_EXPORT_BODY);
+    } catch (e) {
+      setShowExportDialog(false);
+      toast({
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Impossible de charger les candidatures.",
+        variant: "destructive",
       });
-      if (!res.ok) throw new Error("Export impossible");
-      const data = (await res.json()) as ApplicationsListResponse;
-      const apps = data.applications;
-
-      const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.setTextColor(20, 90, 50);
-      doc.text("COORIZON", 40, 44);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.setTextColor(80, 80, 80);
-      const filterLabel =
-        departmentFilter !== "all" ? ` - Departement : ${departmentFilter}` : "";
-      doc.text(
-        pdfSafe(`Liste des candidatures${filterLabel} (${apps.length})`),
-        40,
-        60
-      );
-
-      autoTable(doc, {
-        startY: 74,
-        styles: { font: "helvetica", fontSize: 8, cellPadding: 4 },
-        headStyles: { fillColor: [20, 90, 50], textColor: 255 },
-        head: [[
-          "Candidat", "Email", "Telephone", "Centre", "Profession",
-          "Niveau etudes", "Region Italie", "Offre", "Entreprise", "Statut", "Date",
-        ]],
-        body: apps.map((app) => {
-          const p = app.candidate.candidateProfile;
-          return [
-            fullNameOf(app.candidate),
-            app.candidate.email,
-            app.candidate.phone ?? "-",
-            p?.department ?? "-",
-            pdfSafe(p?.profession) ?? "-",
-            pdfSafe(p?.educationLevel) ?? "-",
-            p?.preferredItalianRegion ?? "-",
-            pdfSafe(app.jobOffer.title),
-            pdfSafe(app.jobOffer.company.legalName),
-            pdfSafe(getStatusMeta(app.status).label),
-            formatDateFr(app.createdAt),
-          ];
-        }),
-        theme: "grid",
-      });
-
-      doc.save(`candidatures-coorizon${departmentFilter !== "all" ? `-${slugify(departmentFilter)}` : ""}.pdf`);
-    } catch {
-      // best effort
     } finally {
-      setExporting(false);
+      setLoadingAll(false);
+    }
+  };
+
+  const exportCentres = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const a of allApps) {
+      const d = a.candidate.candidateProfile?.department;
+      if (d) set.add(d);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [allApps]);
+
+  const exportDates = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const a of allApps) set.add(a.createdAt.slice(0, 10));
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [allApps]);
+
+  const exportCandidates = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of allApps) map.set(a.candidateId, fullNameOf(a.candidate));
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [allApps]);
+
+  const filteredExportApps = React.useMemo(() => {
+    return allApps.filter((a) => {
+      if (
+        exportCentre !== "all" &&
+        a.candidate.candidateProfile?.department !== exportCentre
+      )
+        return false;
+      if (exportDate !== "all" && a.createdAt.slice(0, 10) !== exportDate) return false;
+      if (exportCandidate !== "all" && a.candidateId !== exportCandidate) return false;
+      return true;
+    });
+  }, [allApps, exportCentre, exportDate, exportCandidate]);
+
+  const exportFilterLabel = (): string => {
+    const parts: string[] = [];
+    if (exportCentre !== "all") parts.push(`Centre : ${exportCentre}`);
+    if (exportDate !== "all") parts.push(`Date d'inscription : ${formatDateFr(exportDate)}`);
+    if (exportCandidate !== "all") {
+      const c = exportCandidates.find((x) => x.id === exportCandidate);
+      if (c) parts.push(`Candidat : ${c.name}`);
+    }
+    return parts.length > 0
+      ? pdfSafe(parts.join(" · "))
+      : "Tous les candidats";
+  };
+
+  /** Build the landscape PDF table of the given candidatures. */
+  const buildListPdfDoc = (apps: ApplicationListItem[], filterLabel: string): jsPDF => {
+    const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(20, 90, 50);
+    doc.text("COORIZON", 40, 44);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(80, 80, 80);
+    doc.text(pdfSafe(`Liste des candidatures - ${filterLabel} (${apps.length})`), 40, 60);
+
+    autoTable(doc, {
+      startY: 74,
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 4 },
+      headStyles: { fillColor: [20, 90, 50], textColor: 255 },
+      head: [[
+        "Candidat", "Email", "Telephone", "Centre", "Profession",
+        "Niveau etudes", "Region Italie", "Offre", "Entreprise", "Statut", "Date",
+      ]],
+      body: apps.map((app) => {
+        const p = app.candidate.candidateProfile;
+        return [
+          fullNameOf(app.candidate),
+          app.candidate.email,
+          app.candidate.phone ?? "-",
+          p?.department ?? "-",
+          pdfSafe(p?.profession) ?? "-",
+          pdfSafe(p?.educationLevel) ?? "-",
+          p?.preferredItalianRegion ?? "-",
+          pdfSafe(app.jobOffer.title),
+          pdfSafe(app.jobOffer.company.legalName),
+          pdfSafe(getStatusMeta(app.status).label),
+          formatDateFr(app.createdAt),
+        ];
+      }),
+      theme: "grid",
+    });
+
+    doc.setFontSize(8);
+    doc.setTextColor(130, 130, 130);
+    doc.text(
+      `Document genere automatiquement par COORIZON le ${formatDateTimeFr(new Date().toISOString())}`,
+      40,
+      doc.internal.pageSize.getHeight() - 24
+    );
+    return doc;
+  };
+
+  /** Convert the generated PDF into a base64 payload for the email attachment. */
+  const docToBase64 = (doc: jsPDF): string => {
+    const bytes = new Uint8Array(doc.output("arraybuffer"));
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  };
+
+  const handleExportPdf = () => {
+    if (filteredExportApps.length === 0) {
+      toast({
+        title: "Aucune candidature",
+        description: "Aucune candidature ne correspond aux critères choisis.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSavingPdf(true);
+    try {
+      const doc = buildListPdfDoc(filteredExportApps, exportFilterLabel());
+      doc.save(
+        `liste-candidats-coorizon-${new Date().toISOString().slice(0, 10)}.pdf`
+      );
+      toast({
+        title: "PDF généré",
+        description: `${filteredExportApps.length} candidature(s) exportée(s) en PDF.`,
+      });
+    } finally {
+      setSavingPdf(false);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    if (filteredExportApps.length === 0) {
+      toast({
+        title: "Aucune candidature",
+        description: "Aucune candidature ne correspond aux critères choisis.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!mailTo.trim()) {
+      toast({
+        title: "Destinataire requis",
+        description: "Renseignez l'adresse email du destinataire.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSendingMail(true);
+    try {
+      const doc = buildListPdfDoc(filteredExportApps, exportFilterLabel());
+      const res = await fetch("/api/admin/applications/export-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          to: mailTo,
+          subject: mailSubject,
+          body: mailBody,
+          filename: `liste-candidats-coorizon-${new Date().toISOString().slice(0, 10)}.pdf`,
+          pdfBase64: docToBase64(doc),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        toast({
+          title: "Échec de l'envoi",
+          description: data.error || "L'email n'a pas pu être envoyé.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Email envoyé",
+        description: `La liste (${filteredExportApps.length} candidature(s)) a été envoyée avec le PDF en pièce jointe.`,
+      });
+      setShowExportDialog(false);
+    } catch {
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de l'envoi de l'email.",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMail(false);
     }
   };
 
@@ -575,15 +763,12 @@ export function AdminApplications() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              onClick={() => void exportListPdf()}
-              disabled={exporting}
+              onClick={() => void openExportDialog()}
               className="border-brand-green/40 text-brand-green hover:bg-brand-green/10"
             >
               <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">
-                {exporting ? "Export en cours…" : "Exporter la liste (PDF)"}
-              </span>
-              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Exporter / Envoyer la liste</span>
+              <span className="sm:hidden">Export</span>
             </Button>
             <Button onClick={() => setShowAddDialog(true)}>
               <Plus className="h-4 w-4" />
@@ -860,6 +1045,254 @@ export function AdminApplications() {
               J'ai compris
               <ArrowRight className="h-4 w-4" />
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Export / send-by-email dialog ───────────────────────────────── */}
+      <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto custom-scrollbar sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-navy">
+              <Download className="h-5 w-5 text-brand" />
+              Exporter / envoyer les candidatures
+            </DialogTitle>
+            <DialogDescription>
+              Choisissez les candidats par centre de formation, par date
+              d'inscription ou un candidat précis (laissez « Tous » pour tout
+              inclure), puis générez un PDF ou envoyez la liste par email.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Selection filters */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Centre de formation
+                </Label>
+                <Select value={exportCentre} onValueChange={setExportCentre}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Tous les centres" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    <SelectItem value="all">Tous les centres</SelectItem>
+                    {exportCentres.map((d) => (
+                      <SelectItem key={d} value={d}>
+                        Centre de {d}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Date d'inscription / formation
+                </Label>
+                <Select value={exportDate} onValueChange={setExportDate}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Toutes les dates" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    <SelectItem value="all">Toutes les dates</SelectItem>
+                    {exportDates.map((d) => (
+                      <SelectItem key={d} value={d}>
+                        {formatDateFr(d)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Candidat
+                </Label>
+                <Select value={exportCandidate} onValueChange={setExportCandidate}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Tous les candidats" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    <SelectItem value="all">Tous les candidats</SelectItem>
+                    {exportCandidates.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2">
+              <p className="text-sm text-muted-foreground">
+                {loadingAll ? (
+                  "Chargement des candidatures…"
+                ) : (
+                  <>
+                    <span className="font-semibold text-ink">
+                      {filteredExportApps.length}
+                    </span>{" "}
+                    candidature{filteredExportApps.length > 1 ? "s" : ""} sélectionnée
+                    {filteredExportApps.length > 1 ? "s" : ""} sur {allApps.length}
+                  </>
+                )}
+              </p>
+              {exportCandidate !== "all" &&
+                exportCentre === "all" &&
+                exportDate === "all" && (
+                  <Badge variant="outline" className="font-normal">
+                    1 candidat
+                  </Badge>
+                )}
+            </div>
+
+            {/* Output mode */}
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Mode d'envoi
+              </Label>
+              <RadioGroup
+                value={exportMode}
+                onValueChange={(v) => setExportMode(v as "pdf" | "email")}
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
+                <Label
+                  htmlFor="mode-pdf"
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                    exportMode === "pdf"
+                      ? "border-brand bg-brand/5"
+                      : "border-border hover:bg-accent/40"
+                  )}
+                >
+                  <RadioGroupItem value="pdf" id="mode-pdf" className="mt-0.5" />
+                  <span className="space-y-1">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                      <Download className="h-4 w-4" />
+                      Télécharger en PDF
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Le fichier PDF est enregistré sur votre ordinateur.
+                    </span>
+                  </span>
+                </Label>
+                <Label
+                  htmlFor="mode-email"
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                    exportMode === "email"
+                      ? "border-brand bg-brand/5"
+                      : "border-border hover:bg-accent/40"
+                  )}
+                >
+                  <RadioGroupItem value="email" id="mode-email" className="mt-0.5" />
+                  <span className="space-y-1">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                      <Mail className="h-4 w-4" />
+                      Envoyer par email
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Le PDF est joint à l'email du destinataire.
+                    </span>
+                  </span>
+                </Label>
+              </RadioGroup>
+            </div>
+
+            {/* Email compose window */}
+            {exportMode === "email" && (
+              <div className="space-y-3 rounded-lg border border-border bg-card p-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Mail className="h-3.5 w-3.5" />
+                  Fenêtre d'envoi — PDF joint automatiquement
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="export-mail-to" className="text-xs">
+                    Destinataire(s) *
+                  </Label>
+                  <Input
+                    id="export-mail-to"
+                    type="text"
+                    value={mailTo}
+                    onChange={(e) => setMailTo(e.target.value)}
+                    placeholder="destinataire@exemple.com, autre@exemple.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="export-mail-subject" className="text-xs">
+                    Objet
+                  </Label>
+                  <Input
+                    id="export-mail-subject"
+                    value={mailSubject}
+                    onChange={(e) => setMailSubject(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="export-mail-body" className="text-xs">
+                    Contenu du mail
+                  </Label>
+                  <Textarea
+                    id="export-mail-body"
+                    rows={7}
+                    value={mailBody}
+                    onChange={(e) => setMailBody(e.target.value)}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Pièce jointe : liste-candidats-coorizon-
+                  {new Date().toISOString().slice(0, 10)}.pdf (généré
+                  automatiquement à partir de la sélection).
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowExportDialog(false)}
+              disabled={savingPdf || sendingMail}
+            >
+              Annuler
+            </Button>
+            {exportMode === "pdf" ? (
+              <Button
+                onClick={handleExportPdf}
+                disabled={loadingAll || savingPdf}
+                className="bg-brand-green text-white hover:bg-brand-green/90"
+              >
+                {savingPdf ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                    Génération…
+                  </>
+                ) : (
+                  <>
+                    <Download className="mr-1.5 h-4 w-4" />
+                    Générer le PDF
+                  </>
+                )}
+              </Button>
+            ) : (
+              <Button
+                onClick={() => void handleSendEmail()}
+                disabled={loadingAll || sendingMail}
+                className="bg-brand text-white hover:bg-brand/90"
+              >
+                {sendingMail ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                    Envoi en cours…
+                  </>
+                ) : (
+                  <>
+                    <Mail className="mr-1.5 h-4 w-4" />
+                    Envoyer l'email
+                  </>
+                )}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
