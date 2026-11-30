@@ -8,6 +8,8 @@ import {
   Search,
   Eye,
   Users,
+  User,
+  Globe,
   Building2,
   Calendar,
   Mail,
@@ -105,6 +107,8 @@ interface CandidateProfileSummary {
   preferredItalianRegion: string | null;
   educationLevel: string | null;
   italianLevel: string | null;
+  nationality?: string | null;
+  dateOfBirth?: string | null;
 }
 
 interface CandidateSummary {
@@ -114,6 +118,47 @@ interface CandidateSummary {
   email: string;
   phone: string | null;
   candidateProfile: CandidateProfileSummary | null;
+}
+
+/** Document uploaded by a candidate (admin candidate-detail API). */
+interface CandidateDocumentItem {
+  id: string;
+  type: string;
+  fileName: string;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  status: string;
+  createdAt: string;
+}
+
+/** Full candidate detail served by GET /api/admin/candidates/[id]. */
+interface AdminCandidateDetail {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  phone: string | null;
+  candidateProfile: {
+    nationality: string | null;
+    residenceCountry: string | null;
+    city: string | null;
+    dateOfBirth: string | null;
+    desiredJob: string | null;
+    sector: string | null;
+    educationLevel: string | null;
+    profession: string | null;
+    diplomas: string | null;
+    experiences: string | null;
+    skills: string | null;
+    languages: string | null;
+    italianLevel: string | null;
+    department: string | null;
+    preferredItalianRegion: string | null;
+    availability: string | null;
+    geographicMobility: string | null;
+    completionPct: number;
+  } | null;
+  documents: CandidateDocumentItem[];
 }
 
 interface CompanySummary {
@@ -296,6 +341,59 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
 
 function isFormation(item: ApplicationListItem): boolean {
   return item.kind === "formation";
+}
+
+// ─── Documents metadata (labels + status badges) ───────────────────────────
+
+const DOC_TYPE_LABELS: Record<string, string> = {
+  CV: "CV",
+  Passport: "Passeport",
+  IDCard: "Carte d'identité",
+  Diploma: "Diplômes",
+  WorkCertificate: "Attestation de travail",
+  Certificate: "Certificats",
+  CoverLetter: "Lettre de motivation",
+  CompanyRegistration: "Registre de société",
+  TaxId: "Identifiant fiscal",
+  IDDocument: "Pièce d'identité",
+  Other: "Autre document",
+};
+
+const DOC_STATUS_META: Record<string, { label: string; className: string }> = {
+  Validated: {
+    label: "Validé",
+    className: "bg-brand-green/10 text-brand-green border border-brand-green/30",
+  },
+  Pending: {
+    label: "En attente de validation",
+    className: "bg-amber-50 text-amber-800 border border-amber-200",
+  },
+  Refused: {
+    label: "Refusé",
+    className: "bg-italian-red/10 text-italian-red border border-italian-red/30",
+  },
+  Expired: {
+    label: "Expiré",
+    className: "bg-muted text-muted-foreground border border-border",
+  },
+  NotProvided: {
+    label: "Non fourni",
+    className: "bg-muted text-muted-foreground border border-border",
+  },
+};
+
+function docTypeLabel(type: string): string {
+  return DOC_TYPE_LABELS[type] ?? type;
+}
+
+function docStatusMeta(status: string) {
+  return DOC_STATUS_META[status] ?? DOC_STATUS_META.NotProvided;
+}
+
+function formatFileSize(bytes: number | null): string | null {
+  if (bytes == null || bytes <= 0) return null;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
 }
 
 // ─── Export / email defaults ────────────────────────────────────────────────
@@ -1515,6 +1613,57 @@ function ApplicationDetailContent({
     (candidate.firstName?.[0] ?? "") + (candidate.lastName?.[0] ?? "")
   ).toUpperCase();
 
+  // ─── Full candidate detail (identity + documents) ──────────────────────
+  const [candidateDetail, setCandidateDetail] =
+    React.useState<AdminCandidateDetail | null>(null);
+  const [candidateDetailLoading, setCandidateDetailLoading] =
+    React.useState(true);
+  const [candidateDetailError, setCandidateDetailError] =
+    React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setCandidateDetail(null);
+    setCandidateDetailError(null);
+    setCandidateDetailLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/admin/candidates/${application.candidateId}`,
+          { credentials: "include" }
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          user?: AdminCandidateDetail;
+        };
+        if (!res.ok || !data.user) {
+          throw new Error(
+            data.error || "Impossible de charger le détail du candidat."
+          );
+        }
+        if (!cancelled) setCandidateDetail(data.user);
+      } catch (e) {
+        if (!cancelled) {
+          setCandidateDetailError(
+            e instanceof Error ? e.message : "Erreur de chargement."
+          );
+        }
+      } finally {
+        if (!cancelled) setCandidateDetailLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [application.candidateId]);
+
+  const detailProfile = candidateDetail?.candidateProfile ?? null;
+  const centre = detailProfile?.department ?? profile?.department ?? null;
+  const emploiDemande =
+    detailProfile?.desiredJob ?? profile?.desiredJob ?? detailProfile?.profession ?? profile?.profession ?? null;
+  const dateOfBirth = detailProfile?.dateOfBirth ?? null;
+  const nationality = detailProfile?.nationality ?? null;
+
   return (
     <div className="space-y-5">
       <DialogHeader>
@@ -1536,70 +1685,232 @@ function ApplicationDetailContent({
       <section className="space-y-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-navy">
           <Users className="h-4 w-4 text-brand" />
-          Profil du candidat
+          Informations du candidat
         </h4>
         <div className="grid grid-cols-1 gap-2 rounded-md border bg-card p-3 text-sm sm:grid-cols-2">
           <div className="flex items-center gap-2">
-            <Mail className="h-3.5 w-3.5 text-brand" />
-            <span className="break-all text-muted-foreground">{candidate.email}</span>
-          </div>
-          {candidate.phone && (
-            <div className="flex items-center gap-2">
-              <Phone className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{candidate.phone}</span>
+            <User className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Nom complet</div>
+              <span className="font-semibold text-navy">{fullName}</span>
             </div>
-          )}
-          {profile?.department && (
-            <div className="flex items-center gap-2">
-              <Home className="h-3.5 w-3.5 text-brand-green" />
-              <span className="font-semibold text-brand-green">
-                Centre de {profile.department}
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Date de naissance</div>
+              <span className="text-foreground">
+                {dateOfBirth ? formatDateFr(dateOfBirth) : "Non renseignée"}
               </span>
             </div>
-          )}
-          {profile?.profession && (
+          </div>
+          <div className="flex items-center gap-2">
+            <Mail className="h-3.5 w-3.5 text-brand" />
+            <div className="min-w-0">
+              <div className="text-xs uppercase text-muted-foreground">Email</div>
+              <span className="break-all text-foreground">{candidate.email}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Phone className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Téléphone</div>
+              <span className="text-foreground">
+                {candidateDetail?.phone ?? candidate.phone ?? "Non renseigné"}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Globe className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Nationalité</div>
+              <span className="text-foreground">
+                {nationality ?? detailProfile?.residenceCountry ?? "Non renseignée"}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <MapPin className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Ville</div>
+              <span className="text-foreground">
+                {detailProfile?.city ?? profile?.city ?? "Non renseignée"}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Home className="h-3.5 w-3.5 text-brand-green" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Centre de formation</div>
+              <span
+                className={cn(
+                  "font-semibold",
+                  centre ? "text-brand-green" : "text-muted-foreground"
+                )}
+              >
+                {centre ? `Centre de ${centre}` : "Non renseigné"}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Briefcase className="h-3.5 w-3.5 text-brand" />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Emploi demandé</div>
+              <span className="text-foreground">
+                {emploiDemande ?? "Non renseigné"}
+              </span>
+            </div>
+          </div>
+          {(detailProfile?.profession ?? profile?.profession) && (
             <div className="flex items-center gap-2">
               <Briefcase className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.profession}</span>
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Profession</div>
+                <span className="text-foreground">
+                  {detailProfile?.profession ?? profile?.profession}
+                </span>
+              </div>
             </div>
           )}
-          {profile?.desiredJob && (
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.desiredJob}</span>
-            </div>
-          )}
-          {profile?.sector && (
+          {(detailProfile?.sector ?? profile?.sector) && (
             <div className="flex items-center gap-2">
               <Building2 className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.sector}</span>
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Secteur</div>
+                <span className="text-foreground">
+                  {detailProfile?.sector ?? profile?.sector}
+                </span>
+              </div>
             </div>
           )}
-          {profile?.city && (
-            <div className="flex items-center gap-2">
-              <MapPin className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.city}</span>
-            </div>
-          )}
-          {profile?.educationLevel && (
-            <div className="flex items-center gap-2">
-              <GraduationCap className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.educationLevel}</span>
-            </div>
-          )}
-          {profile?.italianLevel && (
+          {(detailProfile?.educationLevel ?? profile?.educationLevel) && (
             <div className="flex items-center gap-2">
               <GraduationCap className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">Italien : {profile.italianLevel}</span>
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Niveau d'études</div>
+                <span className="text-foreground">
+                  {detailProfile?.educationLevel ?? profile?.educationLevel}
+                </span>
+              </div>
             </div>
           )}
-          {profile?.preferredItalianRegion && (
+          {(detailProfile?.italianLevel ?? profile?.italianLevel) && (
+            <div className="flex items-center gap-2">
+              <GraduationCap className="h-3.5 w-3.5 text-brand" />
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Niveau d'italien</div>
+                <span className="text-foreground">
+                  {detailProfile?.italianLevel ?? profile?.italianLevel}
+                </span>
+              </div>
+            </div>
+          )}
+          {(detailProfile?.preferredItalianRegion ?? profile?.preferredItalianRegion) && (
             <div className="flex items-center gap-2">
               <Plane className="h-3.5 w-3.5 text-brand" />
-              <span className="text-muted-foreground">{profile.preferredItalianRegion}</span>
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">
+                  Région italienne souhaitée
+                </div>
+                <span className="text-foreground">
+                  {detailProfile?.preferredItalianRegion ??
+                    profile?.preferredItalianRegion}
+                </span>
+              </div>
+            </div>
+          )}
+          {detailProfile?.availability && (
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-brand" />
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Disponibilité</div>
+                <span className="text-foreground">{detailProfile.availability}</span>
+              </div>
+            </div>
+          )}
+          {detailProfile?.geographicMobility && (
+            <div className="flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-brand" />
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">
+                  Mobilité géographique
+                </div>
+                <span className="text-foreground">
+                  {detailProfile.geographicMobility}
+                </span>
+              </div>
             </div>
           )}
         </div>
+      </section>
+
+      {/* ─── Documents téléchargés ───────────────────────────────────────── */}
+      <section className="space-y-2">
+        <h4 className="flex items-center gap-2 text-sm font-semibold text-navy">
+          <FileText className="h-4 w-4 text-brand" />
+          Documents téléchargés
+        </h4>
+        {candidateDetailLoading ? (
+          <div className="space-y-2 rounded-md border bg-card p-3">
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-5 w-1/2" />
+          </div>
+        ) : candidateDetailError ? (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{candidateDetailError}</AlertDescription>
+          </Alert>
+        ) : !candidateDetail || candidateDetail.documents.length === 0 ? (
+          <div className="rounded-md border border-dashed bg-card p-4 text-sm text-muted-foreground">
+            Aucun document téléchargé par ce candidat pour le moment.
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {candidateDetail.documents.map((doc) => {
+              const status = docStatusMeta(doc.status);
+              const size = formatFileSize(doc.sizeBytes);
+              return (
+                <li
+                  key={doc.id}
+                  className="flex flex-wrap items-center gap-2 rounded-md border bg-card p-3 text-sm"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand/10 text-brand">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-navy">
+                      {docTypeLabel(doc.type)}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {doc.fileName}
+                      {size ? ` · ${size}` : ""} · {formatDateFr(doc.createdAt)}
+                    </div>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={cn("shrink-0 px-2 py-0.5 text-xs", status.className)}
+                  >
+                    {status.label}
+                  </Badge>
+                  <a
+                    href={`/api/admin/documents/${doc.id}/download`}
+                    className="shrink-0"
+                    download
+                  >
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-brand/40 text-brand hover:bg-brand/10"
+                    >
+                      <Download className="mr-1.5 h-3.5 w-3.5" />
+                      Télécharger
+                    </Button>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       {/* Offer details */}

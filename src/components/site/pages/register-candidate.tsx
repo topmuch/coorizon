@@ -79,16 +79,28 @@ export function RegisterCandidatePage() {
     e.preventDefault();
     setError(null);
 
-    if (!form.firstName || !form.lastName || !form.email || !form.password) {
-      setError("Veuillez renseigner votre prénom, nom, email et mot de passe.");
+    // Tous les rubriques du formulaire sont obligatoires.
+    const required: Array<[string, string]> = [
+      [form.firstName, "prénom"],
+      [form.lastName, "nom"],
+      [form.email, "adresse email"],
+      [form.phone, "téléphone"],
+      [form.password, "mot de passe"],
+      [form.city, "ville"],
+      [form.profession, "profession"],
+      [form.educationLevel, "niveau d'études"],
+      [form.department, "centre de formation (département)"],
+      [form.preferredItalianRegion, "région italienne souhaitée"],
+    ];
+    const missing = required.filter(([v]) => !v.trim()).map(([, label]) => label);
+    if (missing.length > 0) {
+      setError(
+        `Tous les champs sont obligatoires — merci de renseigner : ${missing.join(", ")}.`
+      );
       return;
     }
     if (form.password.length < 8) {
       setError("Le mot de passe doit contenir au moins 8 caractères.");
-      return;
-    }
-    if (!form.profession || !form.educationLevel || !form.department) {
-      setError("Veuillez choisir votre profession, votre niveau d'études et votre département.");
       return;
     }
     if (!consent) {
@@ -106,14 +118,14 @@ export function RegisterCandidatePage() {
           lastName: form.lastName,
           email: form.email,
           password: form.password,
-          phone: form.phone || undefined,
+          phone: form.phone,
           nationality: form.nationality,
           residenceCountry: form.residence,
-          city: form.city || undefined,
+          city: form.city,
           profession: form.profession,
           educationLevel: form.educationLevel,
           department: form.department,
-          preferredItalianRegion: form.preferredItalianRegion || undefined,
+          preferredItalianRegion: form.preferredItalianRegion,
           italianLevel: form.italianLevel === "Aucun" ? undefined : form.italianLevel,
         }),
       });
@@ -157,6 +169,9 @@ export function RegisterCandidatePage() {
       subtitle="Créez votre compte, choisissez votre département et accédez directement à votre espace."
     >
       <form onSubmit={onSubmit} noValidate className="space-y-6">
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+          Tous les champs du formulaire sont obligatoires (*).
+        </p>
         {error && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>{error}</AlertDescription>
@@ -354,7 +369,9 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label>
+        {label} <span className="text-italian-red">*</span>
+      </Label>
       <div className="relative">
         <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <div className="[&_input]:pl-9 [&_[role=combobox]]:pl-9">{children}</div>

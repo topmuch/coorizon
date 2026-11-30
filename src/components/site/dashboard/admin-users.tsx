@@ -9,6 +9,7 @@ import {
   UserX,
   Shield,
   Eye,
+  Pencil,
   ChevronLeft,
   ChevronRight,
   Mail,
@@ -210,6 +211,25 @@ const EMPTY_CREATE_FORM: CreateUserForm = {
   phone: "",
   password: "",
   role: "",
+};
+
+// ─── Edit user form ────────────────────────────────────────────────────────
+
+interface EditUserForm {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  /** Leave empty to keep the current password. */
+  password: string;
+}
+
+const EMPTY_EDIT_FORM: EditUserForm = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  password: "",
 };
 
 // ─── Display metadata ──────────────────────────────────────────────────────
@@ -444,6 +464,93 @@ export function AdminUsers() {
     () => users.find((u) => u.id === changeRoleUserId) ?? null,
     [users, changeRoleUserId]
   );
+
+  // Edit user dialog (modifier un utilisateur)
+  const [editUserId, setEditUserId] = React.useState<string | null>(null);
+  const [editForm, setEditForm] = React.useState<EditUserForm>(EMPTY_EDIT_FORM);
+  const [savingEdit, setSavingEdit] = React.useState(false);
+  const editTarget = React.useMemo(
+    () => users.find((u) => u.id === editUserId) ?? null,
+    [users, editUserId]
+  );
+
+  const openEdit = (user: UserListItem) => {
+    setEditForm({
+      firstName: user.firstName ?? "",
+      lastName: user.lastName ?? "",
+      email: user.email ?? "",
+      phone: user.phone ?? "",
+      password: "",
+    });
+    setEditUserId(user.id);
+  };
+
+  const closeEdit = () => {
+    setEditUserId(null);
+    setEditForm(EMPTY_EDIT_FORM);
+  };
+
+  const handleEditUser = async () => {
+    if (!editUserId) return;
+    const firstName = editForm.firstName.trim();
+    const lastName = editForm.lastName.trim();
+    const email = editForm.email.trim().toLowerCase();
+    const phone = editForm.phone.trim();
+
+    if (!firstName || !lastName || !email) {
+      toast({
+        variant: "destructive",
+        title: "Champs requis",
+        description: "Le prénom, le nom et l'email sont obligatoires.",
+      });
+      return;
+    }
+    if (editForm.password && editForm.password.length < 8) {
+      toast({
+        variant: "destructive",
+        title: "Mot de passe trop court",
+        description: "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+      });
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const payload: {
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string;
+        password?: string;
+      } = { firstName, lastName, email, phone };
+      if (editForm.password) payload.password = editForm.password;
+
+      const res = await fetch(`/api/admin/users/${editUserId}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Échec de la modification de l'utilisateur.");
+      }
+      toast({
+        title: "Utilisateur modifié",
+        description: `Les informations de ${firstName} ${lastName} ont été mises à jour.`,
+      });
+      closeEdit();
+      await fetchUsers();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   // Create the administrative dossier (immigration) of a candidate, directly
   // from the Users tab actions menu. The candidate is notified in-app by the
@@ -1038,6 +1145,7 @@ export function AdminUsers() {
                           canDelete={canDelete(u)}
                           pending={pendingId === u.id}
                           onDetails={() => openDetails(u.id)}
+                          onEdit={() => openEdit(u)}
                           onSuspend={() => openSuspend(u.id)}
                           onReactivate={() => handleReactivate(u.id)}
                           onChangeRole={() => openChangeRole(u.id, u.role)}
@@ -1086,6 +1194,7 @@ export function AdminUsers() {
                           canDelete={canDelete(u)}
                           pending={pendingId === u.id}
                           onDetails={() => openDetails(u.id)}
+                          onEdit={() => openEdit(u)}
                           onSuspend={() => openSuspend(u.id)}
                           onReactivate={() => handleReactivate(u.id)}
                           onChangeRole={() => openChangeRole(u.id, u.role)}
@@ -1560,6 +1669,122 @@ export function AdminUsers() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* ─── Edit user dialog (modifier un utilisateur) ──────────────────── */}
+      <Dialog open={!!editUserId} onOpenChange={(o) => !o && closeEdit()}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="size-5 text-navy" />
+              Modifier l'utilisateur
+            </DialogTitle>
+            <DialogDescription>
+              {editTarget ? (
+                <>
+                  Modifiez les informations de{" "}
+                  <span className="font-semibold text-ink">
+                    {fullName(editTarget)}
+                  </span>{" "}
+                  ({editTarget.email}). Laissez le champ mot de passe vide pour
+                  conserver le mot de passe actuel.
+                </>
+              ) : (
+                "Modifiez les informations de l'utilisateur."
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-firstname">Prénom *</Label>
+                <Input
+                  id="edit-firstname"
+                  value={editForm.firstName}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, firstName: e.target.value }))
+                  }
+                  placeholder="Aïssatou"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-lastname">Nom *</Label>
+                <Input
+                  id="edit-lastname"
+                  value={editForm.lastName}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, lastName: e.target.value }))
+                  }
+                  placeholder="Diallo"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-email">Adresse email *</Label>
+              <Input
+                id="edit-email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, email: e.target.value }))
+                }
+                placeholder="vous@exemple.com"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-phone">Téléphone</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, phone: e.target.value }))
+                }
+                placeholder="+221 77 000 00 00"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-password">Nouveau mot de passe</Label>
+              <Input
+                id="edit-password"
+                type="password"
+                value={editForm.password}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, password: e.target.value }))
+                }
+                placeholder="Min. 8 caractères — vide = inchangé"
+                autoComplete="new-password"
+              />
+              <p className="text-xs text-muted-foreground">
+                Renseignez ce champ uniquement pour réinitialiser le mot de
+                passe de l'utilisateur.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closeEdit} disabled={savingEdit}>
+              Annuler
+            </Button>
+            <Button
+              onClick={() => void handleEditUser()}
+              disabled={savingEdit}
+              className="bg-brand hover:bg-brand/90"
+            >
+              {savingEdit ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Enregistrement…
+                </>
+              ) : (
+                <>
+                  <Pencil className="size-4" />
+                  Enregistrer
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* ─── Change role dialog ───────────────────────────────────────────── */}
       <Dialog
         open={!!changeRoleUserId}
@@ -1830,6 +2055,7 @@ interface UserActionsMenuProps {
   canDelete: boolean;
   pending: boolean;
   onDetails: () => void;
+  onEdit: () => void;
   onSuspend: () => void;
   onReactivate: () => void;
   onChangeRole: () => void;
@@ -1846,6 +2072,7 @@ function UserActionsMenu({
   canDelete,
   pending,
   onDetails,
+  onEdit,
   onSuspend,
   onReactivate,
   onChangeRole,
@@ -1887,6 +2114,15 @@ function UserActionsMenu({
         >
           <Eye className="size-4" />
           Voir détails
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            closeMenu();
+            onEdit();
+          }}
+        >
+          <Pencil className="size-4" />
+          Modifier
         </DropdownMenuItem>
         {onCreateDossier && (
           <DropdownMenuItem

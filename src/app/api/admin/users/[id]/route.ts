@@ -5,6 +5,11 @@ import { requireSession, authErrorResponse } from "@/lib/auth/session";
 import { isAdmin, isSuperAdmin, ROLES } from "@/lib/permissions";
 import type { Role } from "@/lib/permissions";
 import { audit } from "@/lib/auth/audit";
+import {
+  hashPassword,
+  validateEmail,
+  validatePasswordPolicy,
+} from "@/lib/auth/password";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -155,6 +160,12 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 interface UpdateBody {
   status?: unknown;
   role?: unknown;
+  firstName?: unknown;
+  lastName?: unknown;
+  phone?: unknown;
+  email?: unknown;
+  /** New plaintext password (optional — superadmin reset). */
+  password?: unknown;
 }
 
 /**
@@ -197,11 +208,53 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         ? body.role
         : undefined;
 
-    if (!desiredStatus && !desiredRole) {
+    // Profile fields (optional — only updated when provided).
+    const desiredFirstName =
+      typeof body.firstName === "string" && body.firstName.trim().length > 0
+        ? body.firstName.trim()
+        : undefined;
+    const desiredLastName =
+      typeof body.lastName === "string" && body.lastName.trim().length > 0
+        ? body.lastName.trim()
+        : undefined;
+    const desiredPhone =
+      typeof body.phone === "string" ? body.phone.trim() : undefined;
+    const desiredEmail =
+      typeof body.email === "string" && body.email.trim().length > 0
+        ? body.email.trim().toLowerCase()
+        : undefined;
+    const desiredPassword =
+      typeof body.password === "string" && body.password.length > 0
+        ? body.password
+        : undefined;
+
+    if (
+      !desiredStatus &&
+      !desiredRole &&
+      !desiredFirstName &&
+      !desiredLastName &&
+      !desiredPhone &&
+      !desiredEmail &&
+      !desiredPassword
+    ) {
       return Response.json(
-        { error: "Aucun champ à mettre à jour (status ou role)." },
+        { error: "Aucun champ à mettre à jour (status, role ou profil)." },
         { status: 400 }
       );
+    }
+
+    // Validate email + password policy when provided.
+    if (desiredEmail) {
+      const emailErr = validateEmail(desiredEmail);
+      if (emailErr) {
+        return Response.json({ error: emailErr }, { status: 400 });
+      }
+    }
+    if (desiredPassword) {
+      const pwdErr = validatePasswordPolicy(desiredPassword);
+      if (pwdErr) {
+        return Response.json({ error: pwdErr }, { status: 400 });
+      }
     }
 
     // Validate the provided values against the enums.
@@ -220,7 +273,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     const target = await db.user.findUnique({
       where: { id },
-      select: { id: true, role: true, status: true, isActive: true },
+      select: {
+        id: true,
+        role: true,
+        status: true,
+        isActive: true,
+        email: true,
+      },
     });
 
     if (!target) {
@@ -228,6 +287,20 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         { error: "Utilisateur introuvable." },
         { status: 404 }
       );
+    }
+
+    // Email change: enforce uniqueness (excluding the current user).
+    if (desiredEmail && desiredEmail !== target.email) {
+      const existing = await db.user.findUnique({
+        where: { email: desiredEmail },
+        select: { id: true },
+      });
+      if (existing) {
+        return Response.json(
+          { error: "Un compte existe déjà avec cette adresse email." },
+          { status: 409 }
+        );
+      }
     }
 
     const actorRole = session.user.role as Role;
@@ -297,6 +370,32 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         updateData.isActive = true;
       }
       auditMeta.status = next;
+    }
+
+    // ─── Profile fields (name, phone, email, password) ────────────────────
+    const profileMeta: Record<string, string> = {};
+    if (desiredFirstName) {
+      updateData.firstName = desiredFirstName;
+      profileMeta.firstName = desiredFirstName;
+    }
+    if (desiredLastName) {
+      updateData.lastName = desiredLastName;
+      profileMeta.lastName = desiredLastName;
+    }
+    if (desiredPhone !== undefined) {
+      updateData.phone = desiredPhone || null;
+      profileMeta.phone = desiredPhone || "(vidé)";
+    }
+    if (desiredEmail && desiredEmail !== target.email) {
+      updateData.email = desiredEmail;
+      profileMeta.email = desiredEmail;
+    }
+    if (desiredPassword) {
+      updateData.passwordHash = await hashPassword(desiredPassword);
+      profileMeta.password = "(réinitialisé)";
+    }
+    if (Object.keys(profileMeta).length > 0) {
+      auditMeta.profile = profileMeta;
     }
 
     const updated = await db.user.update({

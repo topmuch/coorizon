@@ -14,10 +14,15 @@ import { sendEmail, sendAdminAlert, emailWrap } from "@/lib/email";
  * candidate profile. Candidates are immediately Active (no admin validation
  * needed — only recruiters require validation).
  *
+ * ALL rubriques of the registration form are MANDATORY (client + server
+ * side enforcement): firstName, lastName, email, password, phone,
+ * nationality, residenceCountry, city, profession, educationLevel,
+ * department (centre de formation) and preferredItalianRegion.
+ *
  * Body:
- *   firstName, lastName, email, password, phone?,
- *   nationality?, residenceCountry?, city?, desiredJob?, sector?, italianLevel?,
- *   profession?, educationLevel?, department?, preferredItalianRegion?
+ *   firstName, lastName, email, password, phone,
+ *   nationality, residenceCountry, city, desiredJob?, sector?, italianLevel?,
+ *   profession, educationLevel, department, preferredItalianRegion
  */
 export async function POST(req: NextRequest) {
   try {
@@ -30,11 +35,57 @@ export async function POST(req: NextRequest) {
     const lastName = typeof body.lastName === "string" ? body.lastName.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const phone = typeof body.phone === "string" ? body.phone.trim() : null;
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
 
-    // Validation
+    // ─── Mandatory rubriques (server-side enforcement) ────────────────────
+    const str = (v: unknown): string =>
+      typeof v === "string" && v.trim() ? v.trim() : "";
+    const nationality = str(body.nationality);
+    const residenceCountry = str(body.residenceCountry);
+    const city = str(body.city);
+    const profession = str(body.profession);
+    const educationLevel = str(body.educationLevel);
+    const department = str(body.department);
+    const preferredItalianRegion = str(body.preferredItalianRegion);
+
     if (!firstName || !lastName) {
       return Response.json({ error: "Le prénom et le nom sont requis." }, { status: 400 });
+    }
+    if (!phone) {
+      return Response.json(
+        { error: "Le téléphone est obligatoire." },
+        { status: 400 }
+      );
+    }
+    if (!city) {
+      return Response.json(
+        { error: "La ville est obligatoire." },
+        { status: 400 }
+      );
+    }
+    if (!profession || !educationLevel) {
+      return Response.json(
+        { error: "La profession et le niveau d'études sont obligatoires." },
+        { status: 400 }
+      );
+    }
+    if (!department) {
+      return Response.json(
+        { error: "Le centre de formation (département) est obligatoire." },
+        { status: 400 }
+      );
+    }
+    if (!preferredItalianRegion) {
+      return Response.json(
+        { error: "La région italienne souhaitée est obligatoire." },
+        { status: 400 }
+      );
+    }
+    if (!nationality || !residenceCountry) {
+      return Response.json(
+        { error: "La nationalité et le pays de résidence sont obligatoires." },
+        { status: 400 }
+      );
     }
     const emailErr = validateEmail(email);
     if (emailErr) return Response.json({ error: emailErr }, { status: 400 });
@@ -49,27 +100,8 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(password);
 
-    // --- New registration fields (profession, éducation, département, région) ---
-    const profession =
-      typeof body.profession === "string" && body.profession.trim()
-        ? body.profession.trim()
-        : null;
-    const educationLevel =
-      typeof body.educationLevel === "string" && body.educationLevel.trim()
-        ? body.educationLevel.trim()
-        : null;
-    const department =
-      typeof body.department === "string" && body.department.trim()
-        ? body.department.trim()
-        : null;
-    const preferredItalianRegion =
-      typeof body.preferredItalianRegion === "string" && body.preferredItalianRegion.trim()
-        ? body.preferredItalianRegion.trim()
-        : null;
-    const desiredJob =
-      typeof body.desiredJob === "string" && body.desiredJob.trim()
-        ? body.desiredJob.trim()
-        : profession;
+    // desiredJob falls back to the chosen profession.
+    const desiredJob = profession;
 
     // Create user + candidate profile in a transaction
     const user = await db.user.create({
@@ -83,9 +115,9 @@ export async function POST(req: NextRequest) {
         phone,
         candidateProfile: {
           create: {
-            nationality: typeof body.nationality === "string" ? body.nationality : null,
-            residenceCountry: typeof body.residenceCountry === "string" ? body.residenceCountry : null,
-            city: typeof body.city === "string" ? body.city : null,
+            nationality,
+            residenceCountry,
+            city,
             desiredJob,
             sector: typeof body.sector === "string" ? body.sector : null,
             profession,
