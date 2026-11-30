@@ -33,6 +33,8 @@ import {
   Loader2,
   Plus,
   Trash2,
+  Globe,
+  Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -90,7 +92,12 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useSession } from "@/lib/auth/session-provider";
 import { ROLE_LABELS, ROLES, ALL_ROLES } from "@/lib/permissions";
-import { SENEGAL_REGIONS } from "@/lib/senegal-data";
+import {
+  SENEGAL_REGIONS,
+  ITALIAN_REGIONS,
+  PROFESSION_GROUPS,
+  EDUCATION_LEVEL_OPTIONS,
+} from "@/lib/senegal-data";
 import type { Role } from "@/lib/permissions";
 import { CreateCaseDialog } from "./admin-immigration";
 
@@ -142,6 +149,7 @@ interface UserDetail {
     nationality: string | null;
     residenceCountry: string | null;
     city: string | null;
+    dateOfBirth: string | null;
     desiredJob: string | null;
     sector: string | null;
     profession: string | null;
@@ -149,6 +157,8 @@ interface UserDetail {
     preferredItalianRegion: string | null;
     educationLevel: string | null;
     italianLevel: string | null;
+    languages: string | null;
+    availability: string | null;
     completionPct: number;
   } | null;
   recruiterProfile: {
@@ -216,12 +226,31 @@ const EMPTY_CREATE_FORM: CreateUserForm = {
 // ─── Edit user form ────────────────────────────────────────────────────────
 
 interface EditUserForm {
+  // ── Compte ──
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   /** Leave empty to keep the current password. */
   password: string;
+  status: UserStatus;
+  role: Role;
+  /** Interface language: "fr" | "it". */
+  preferredLang: string;
+  // ── Cursus candidat ──
+  dateOfBirth: string; // YYYY-MM-DD
+  nationality: string;
+  residenceCountry: string;
+  city: string;
+  profession: string;
+  educationLevel: string;
+  /** Centre de formation (département du Sénégal). */
+  department: string;
+  preferredItalianRegion: string;
+  /** Free text, e.g. "Wolof, Français". */
+  languages: string;
+  /** "Aucun" | "A1".."C2". */
+  italianLevel: string;
 }
 
 const EMPTY_EDIT_FORM: EditUserForm = {
@@ -230,7 +259,44 @@ const EMPTY_EDIT_FORM: EditUserForm = {
   email: "",
   phone: "",
   password: "",
+  status: "Active",
+  role: ROLES.Candidate,
+  preferredLang: "fr",
+  dateOfBirth: "",
+  nationality: "",
+  residenceCountry: "",
+  city: "",
+  profession: "",
+  educationLevel: "",
+  department: "",
+  preferredItalianRegion: "",
+  languages: "",
+  italianLevel: "Aucun",
 };
+
+/** Sentinel value used by Select items for "not filled in". */
+const NONE_VALUE = "__none__";
+
+const COUNTRIES = [
+  "Sénégal",
+  "Côte d'Ivoire",
+  "Mali",
+  "Guinée",
+  "Burkina Faso",
+  "Bénin",
+  "Togo",
+  "Cameroun",
+  "Autre",
+];
+
+const ITALIAN_LEVELS_LIST = ["Aucun", "A1", "A2", "B1", "B2", "C1", "C2"];
+
+const EDIT_STATUS_OPTIONS: UserStatus[] = [
+  "Active",
+  "Pending",
+  "Suspended",
+  "Deactivated",
+];
 
 // ─── Display metadata ──────────────────────────────────────────────────────
 
@@ -442,6 +508,7 @@ export function AdminUsers() {
 
   // Detail dialog
   const [detailUserId, setDetailUserId] = React.useState<string | null>(null);
+  const [detailNonce, setDetailNonce] = React.useState(0);
   const [detail, setDetail] = React.useState<UserDetail | null>(null);
   const [detailCounts, setDetailCounts] = React.useState<Record<string, number> | null>(null);
   const [detailAuditTrail, setDetailAuditTrail] = React.useState<AuditTrailEntry[]>([]);
@@ -465,10 +532,11 @@ export function AdminUsers() {
     [users, changeRoleUserId]
   );
 
-  // Edit user dialog (modifier un utilisateur)
+  // Edit user dialog (modifier un utilisateur — compte + cursus complet)
   const [editUserId, setEditUserId] = React.useState<string | null>(null);
   const [editForm, setEditForm] = React.useState<EditUserForm>(EMPTY_EDIT_FORM);
   const [savingEdit, setSavingEdit] = React.useState(false);
+  const [editProfileLoading, setEditProfileLoading] = React.useState(false);
   const editTarget = React.useMemo(
     () => users.find((u) => u.id === editUserId) ?? null,
     [users, editUserId]
@@ -476,18 +544,54 @@ export function AdminUsers() {
 
   const openEdit = (user: UserListItem) => {
     setEditForm({
+      ...EMPTY_EDIT_FORM,
       firstName: user.firstName ?? "",
       lastName: user.lastName ?? "",
       email: user.email ?? "",
       phone: user.phone ?? "",
-      password: "",
+      status: user.status,
+      role: user.role,
     });
     setEditUserId(user.id);
+
+    // Prefill the candidate cursus from the full detail endpoint.
+    if (user.role === ROLES.Candidate) {
+      setEditProfileLoading(true);
+      void (async () => {
+        try {
+          const res = await fetch(`/api/admin/users/${user.id}`, {
+            credentials: "include",
+          });
+          if (!res.ok) return;
+          const data = (await res.json()) as UserDetailResponse;
+          const cp = data.user.candidateProfile;
+          setEditForm((f) => ({
+            ...f,
+            preferredLang: data.user.preferredLang || "fr",
+            dateOfBirth: cp?.dateOfBirth ? cp.dateOfBirth.slice(0, 10) : "",
+            nationality: cp?.nationality ?? "",
+            residenceCountry: cp?.residenceCountry ?? "",
+            city: cp?.city ?? "",
+            profession: cp?.profession ?? "",
+            educationLevel: cp?.educationLevel ?? "",
+            department: cp?.department ?? "",
+            preferredItalianRegion: cp?.preferredItalianRegion ?? "",
+            languages: cp?.languages ?? "",
+            italianLevel: cp?.italianLevel ?? "Aucun",
+          }));
+        } catch {
+          // Prefill is best-effort; basic fields remain editable.
+        } finally {
+          setEditProfileLoading(false);
+        }
+      })();
+    }
   };
 
   const closeEdit = () => {
     setEditUserId(null);
     setEditForm(EMPTY_EDIT_FORM);
+    setEditProfileLoading(false);
   };
 
   const handleEditUser = async () => {
@@ -516,14 +620,33 @@ export function AdminUsers() {
 
     setSavingEdit(true);
     try {
-      const payload: {
-        firstName: string;
-        lastName: string;
-        email: string;
-        phone: string;
-        password?: string;
-      } = { firstName, lastName, email, phone };
+      const payload: Record<string, unknown> = {
+        firstName,
+        lastName,
+        email,
+        phone,
+        status: editForm.status,
+        preferredLang: editForm.preferredLang,
+      };
+      if (isSuperAdmin && editTarget && editForm.role !== editTarget.role) {
+        payload.role = editForm.role;
+      }
       if (editForm.password) payload.password = editForm.password;
+
+      // Cursus candidat — sent only for Candidate accounts.
+      if (editForm.role === ROLES.Candidate) {
+        payload.dateOfBirth = editForm.dateOfBirth || null;
+        payload.nationality = editForm.nationality || null;
+        payload.residenceCountry = editForm.residenceCountry || null;
+        payload.city = editForm.city || null;
+        payload.profession = editForm.profession || null;
+        payload.educationLevel = editForm.educationLevel || null;
+        payload.department = editForm.department || null;
+        payload.preferredItalianRegion = editForm.preferredItalianRegion || null;
+        payload.languages = editForm.languages || null;
+        payload.italianLevel =
+          editForm.italianLevel === "Aucun" ? null : editForm.italianLevel;
+      }
 
       const res = await fetch(`/api/admin/users/${editUserId}`, {
         method: "PUT",
@@ -539,6 +662,8 @@ export function AdminUsers() {
         title: "Utilisateur modifié",
         description: `Les informations de ${firstName} ${lastName} ont été mises à jour.`,
       });
+      // Refresh the detail dialog if it is open for the same user.
+      setDetailNonce((n) => n + 1);
       closeEdit();
       await fetchUsers();
     } catch (e) {
@@ -658,7 +783,7 @@ export function AdminUsers() {
     return () => {
       cancelled = true;
     };
-  }, [detailUserId, toast]);
+  }, [detailUserId, detailNonce, toast]);
 
   // ─── Actions ──────────────────────────────────────────────────────────
 
@@ -1669,9 +1794,9 @@ export function AdminUsers() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ─── Edit user dialog (modifier un utilisateur) ──────────────────── */}
+      {/* ─── Edit user dialog (modifier un utilisateur — tout le cursus) ──── */}
       <Dialog open={!!editUserId} onOpenChange={(o) => !o && closeEdit()}>
-        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="size-5 text-navy" />
@@ -1680,12 +1805,13 @@ export function AdminUsers() {
             <DialogDescription>
               {editTarget ? (
                 <>
-                  Modifiez les informations de{" "}
+                  Modifiez l'ensemble des informations de{" "}
                   <span className="font-semibold text-ink">
                     {fullName(editTarget)}
                   </span>{" "}
-                  ({editTarget.email}). Laissez le champ mot de passe vide pour
-                  conserver le mot de passe actuel.
+                  ({editTarget.email}) : compte, statut et cursus complet
+                  (centre de formation, langues, métier, niveaux…). Laissez le
+                  champ mot de passe vide pour conserver le mot de passe actuel.
                 </>
               ) : (
                 "Modifiez les informations de l'utilisateur."
@@ -1693,72 +1819,407 @@ export function AdminUsers() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-firstname">Prénom *</Label>
-                <Input
-                  id="edit-firstname"
-                  value={editForm.firstName}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, firstName: e.target.value }))
-                  }
-                  placeholder="Aïssatou"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-lastname">Nom *</Label>
-                <Input
-                  id="edit-lastname"
-                  value={editForm.lastName}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, lastName: e.target.value }))
-                  }
-                  placeholder="Diallo"
-                />
-              </div>
+          {editProfileLoading ? (
+            <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              Chargement du cursus…
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-email">Adresse email *</Label>
-              <Input
-                id="edit-email"
-                type="email"
-                value={editForm.email}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, email: e.target.value }))
-                }
-                placeholder="vous@exemple.com"
-              />
+          ) : (
+            <div className="space-y-6">
+              {/* ── Section : Compte ─────────────────────────────────────── */}
+              <section className="space-y-3">
+                <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Shield className="size-3.5 text-navy" />
+                  Compte
+                </h4>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-firstname">Prénom *</Label>
+                    <Input
+                      id="edit-firstname"
+                      value={editForm.firstName}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, firstName: e.target.value }))
+                      }
+                      placeholder="Aïssatou"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-lastname">Nom *</Label>
+                    <Input
+                      id="edit-lastname"
+                      value={editForm.lastName}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, lastName: e.target.value }))
+                      }
+                      placeholder="Diallo"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-email">Adresse email *</Label>
+                  <Input
+                    id="edit-email"
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) =>
+                      setEditForm((f) => ({ ...f, email: e.target.value }))
+                    }
+                    placeholder="vous@exemple.com"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-phone">Téléphone</Label>
+                    <Input
+                      id="edit-phone"
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, phone: e.target.value }))
+                      }
+                      placeholder="+221 77 000 00 00"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-preflang" className="flex items-center gap-1.5">
+                      <Globe className="size-3.5 text-muted-foreground" />
+                      Langue préférée
+                    </Label>
+                    <Select
+                      value={editForm.preferredLang}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({ ...f, preferredLang: v }))
+                      }
+                    >
+                      <SelectTrigger id="edit-preflang" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fr">Français</SelectItem>
+                        <SelectItem value="it">Italien</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-status">Statut</Label>
+                    <Select
+                      value={editForm.status}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({ ...f, status: v as UserStatus }))
+                      }
+                    >
+                      <SelectTrigger id="edit-status" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EDIT_STATUS_OPTIONS.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {STATUS_LABELS[s]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {isSuperAdmin && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-role">Rôle</Label>
+                      <Select
+                        value={editForm.role}
+                        onValueChange={(v) =>
+                          setEditForm((f) => ({ ...f, role: v as Role }))
+                        }
+                      >
+                        <SelectTrigger id="edit-role" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ALL_ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {ROLE_LABELS[r]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-password">Nouveau mot de passe</Label>
+                  <Input
+                    id="edit-password"
+                    type="password"
+                    value={editForm.password}
+                    onChange={(e) =>
+                      setEditForm((f) => ({ ...f, password: e.target.value }))
+                    }
+                    placeholder="Min. 8 caractères — vide = inchangé"
+                    autoComplete="new-password"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Renseignez ce champ uniquement pour réinitialiser le mot de
+                    passe de l'utilisateur.
+                  </p>
+                </div>
+              </section>
+
+              {/* ── Section : Cursus candidat ────────────────────────────── */}
+              {editForm.role === ROLES.Candidate && (
+                <section className="space-y-3">
+                  <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <GraduationCap className="size-3.5 text-navy" />
+                    Cursus candidat
+                  </h4>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-dob">Date de naissance</Label>
+                      <Input
+                        id="edit-dob"
+                        type="date"
+                        value={editForm.dateOfBirth}
+                        onChange={(e) =>
+                          setEditForm((f) => ({
+                            ...f,
+                            dateOfBirth: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-nationality">Nationalité</Label>
+                      <Select
+                        value={editForm.nationality || NONE_VALUE}
+                        onValueChange={(v) =>
+                          setEditForm((f) => ({
+                            ...f,
+                            nationality: v === NONE_VALUE ? "" : v,
+                          }))
+                        }
+                      >
+                        <SelectTrigger id="edit-nationality" className="w-full">
+                          <SelectValue placeholder="Choisir…" />
+                        </SelectTrigger>
+                        <SelectContent className="max-w-[calc(100vw-6rem)]">
+                          <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                          {COUNTRIES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-residence">Pays de résidence</Label>
+                      <Select
+                        value={editForm.residenceCountry || NONE_VALUE}
+                        onValueChange={(v) =>
+                          setEditForm((f) => ({
+                            ...f,
+                            residenceCountry: v === NONE_VALUE ? "" : v,
+                          }))
+                        }
+                      >
+                        <SelectTrigger id="edit-residence" className="w-full">
+                          <SelectValue placeholder="Choisir…" />
+                        </SelectTrigger>
+                        <SelectContent className="max-w-[calc(100vw-6rem)]">
+                          <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                          {COUNTRIES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-city">Ville</Label>
+                      <Input
+                        id="edit-city"
+                        value={editForm.city}
+                        onChange={(e) =>
+                          setEditForm((f) => ({ ...f, city: e.target.value }))
+                        }
+                        placeholder="Dakar"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-profession" className="flex items-center gap-1.5">
+                      <Briefcase className="size-3.5 text-muted-foreground" />
+                      Métier souhaité (profession)
+                    </Label>
+                    <Select
+                      value={editForm.profession || NONE_VALUE}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({
+                          ...f,
+                          profession: v === NONE_VALUE ? "" : v,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="edit-profession" className="w-full">
+                        <SelectValue placeholder="Choisir une profession…" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-6rem)]">
+                        <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                        {PROFESSION_GROUPS.map((g) => (
+                          <SelectGroup key={g.group}>
+                            <SelectLabel>{g.group}</SelectLabel>
+                            {g.professions.map((p) => (
+                              <SelectItem
+                                key={p}
+                                value={p}
+                                className="whitespace-normal text-left"
+                              >
+                                {p}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-education" className="flex items-center gap-1.5">
+                      <GraduationCap className="size-3.5 text-muted-foreground" />
+                      Niveau d'études
+                    </Label>
+                    <Select
+                      value={editForm.educationLevel || NONE_VALUE}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({
+                          ...f,
+                          educationLevel: v === NONE_VALUE ? "" : v,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="edit-education" className="w-full">
+                        <SelectValue placeholder="Choisir…" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-6rem)]">
+                        <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                        {EDUCATION_LEVEL_OPTIONS.map((l) => (
+                          <SelectItem
+                            key={l}
+                            value={l}
+                            className="whitespace-normal text-left"
+                          >
+                            {l}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-department" className="flex items-center gap-1.5">
+                      <Home className="size-3.5 text-muted-foreground" />
+                      Département (centre de formation)
+                    </Label>
+                    <Select
+                      value={editForm.department || NONE_VALUE}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({
+                          ...f,
+                          department: v === NONE_VALUE ? "" : v,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="edit-department" className="w-full">
+                        <SelectValue placeholder="Choisir votre département…" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-6rem)]">
+                        <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                        {SENEGAL_REGIONS.map((r) => (
+                          <SelectGroup key={r.region}>
+                            <SelectLabel>Région de {r.region}</SelectLabel>
+                            {r.departments.map((d) => (
+                              <SelectItem key={d} value={d}>
+                                {d}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-region" className="flex items-center gap-1.5">
+                      <Plane className="size-3.5 text-muted-foreground" />
+                      Région italienne souhaitée
+                    </Label>
+                    <Select
+                      value={editForm.preferredItalianRegion || NONE_VALUE}
+                      onValueChange={(v) =>
+                        setEditForm((f) => ({
+                          ...f,
+                          preferredItalianRegion: v === NONE_VALUE ? "" : v,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="edit-region" className="w-full">
+                        <SelectValue placeholder="Choisir une région…" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-6rem)]">
+                        <SelectItem value={NONE_VALUE}>— Non renseigné —</SelectItem>
+                        {ITALIAN_REGIONS.map((r) => (
+                          <SelectItem key={r} value={r}>
+                            {r}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-italian">Niveau d'italien</Label>
+                      <Select
+                        value={editForm.italianLevel}
+                        onValueChange={(v) =>
+                          setEditForm((f) => ({ ...f, italianLevel: v }))
+                        }
+                      >
+                        <SelectTrigger id="edit-italian" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ITALIAN_LEVELS_LIST.map((l) => (
+                            <SelectItem key={l} value={l}>
+                              {l}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-languages" className="flex items-center gap-1.5">
+                        <Globe className="size-3.5 text-muted-foreground" />
+                        Langues
+                      </Label>
+                      <Input
+                        id="edit-languages"
+                        value={editForm.languages}
+                        onChange={(e) =>
+                          setEditForm((f) => ({
+                            ...f,
+                            languages: e.target.value,
+                          }))
+                        }
+                        placeholder="Wolof, Français, Italien…"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Séparez les langues par des virgules.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-phone">Téléphone</Label>
-              <Input
-                id="edit-phone"
-                value={editForm.phone}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, phone: e.target.value }))
-                }
-                placeholder="+221 77 000 00 00"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-password">Nouveau mot de passe</Label>
-              <Input
-                id="edit-password"
-                type="password"
-                value={editForm.password}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, password: e.target.value }))
-                }
-                placeholder="Min. 8 caractères — vide = inchangé"
-                autoComplete="new-password"
-              />
-              <p className="text-xs text-muted-foreground">
-                Renseignez ce champ uniquement pour réinitialiser le mot de
-                passe de l'utilisateur.
-              </p>
-            </div>
-          </div>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={closeEdit} disabled={savingEdit}>
@@ -1766,7 +2227,7 @@ export function AdminUsers() {
             </Button>
             <Button
               onClick={() => void handleEditUser()}
-              disabled={savingEdit}
+              disabled={savingEdit || editProfileLoading}
               className="bg-brand hover:bg-brand/90"
             >
               {savingEdit ? (

@@ -74,6 +74,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             nationality: true,
             residenceCountry: true,
             city: true,
+            dateOfBirth: true,
             desiredJob: true,
             sector: true,
             profession: true,
@@ -81,6 +82,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             preferredItalianRegion: true,
             educationLevel: true,
             italianLevel: true,
+            languages: true,
+            availability: true,
             completionPct: true,
           },
         },
@@ -166,7 +169,47 @@ interface UpdateBody {
   email?: unknown;
   /** New plaintext password (optional — superadmin reset). */
   password?: unknown;
+  /** Interface language: "fr" | "it". */
+  preferredLang?: unknown;
+  // ── Candidate cursus (CandidateProfile) — only applied to Candidate accounts ──
+  /** YYYY-MM-DD or null. */
+  dateOfBirth?: unknown;
+  nationality?: unknown;
+  residenceCountry?: unknown;
+  city?: unknown;
+  profession?: unknown;
+  desiredJob?: unknown;
+  sector?: unknown;
+  educationLevel?: unknown;
+  /** Centre de formation (département du Sénégal). */
+  department?: unknown;
+  preferredItalianRegion?: unknown;
+  /** Free text, e.g. "Wolof, Français, Italien". */
+  languages?: unknown;
+  /** "A1".."C2" or null (aucun). */
+  italianLevel?: unknown;
+  availability?: unknown;
 }
+
+/** Candidate cursus keys accepted in the PUT body. */
+const CURSUS_KEYS = [
+  "dateOfBirth",
+  "nationality",
+  "residenceCountry",
+  "city",
+  "profession",
+  "desiredJob",
+  "sector",
+  "educationLevel",
+  "department",
+  "preferredItalianRegion",
+  "languages",
+  "italianLevel",
+  "availability",
+] as const;
+
+const ITALIAN_LEVELS = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
+const LANGS = new Set(["fr", "it"]);
 
 /**
  * PUT /api/admin/users/[id]
@@ -228,6 +271,31 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         ? body.password
         : undefined;
 
+    // Interface language ("fr" | "it").
+    const desiredPreferredLang =
+      typeof body.preferredLang === "string" && body.preferredLang.length > 0
+        ? body.preferredLang
+        : undefined;
+
+    // Candidate cursus: keys explicitly present in the body are applied
+    // (null / empty string clears the field).
+    const cursusPayload: Record<string, string | null> = {};
+    for (const key of CURSUS_KEYS) {
+      if (!(key in body)) continue;
+      const v = (body as Record<string, unknown>)[key];
+      if (v === null || v === undefined) {
+        cursusPayload[key] = null;
+      } else if (typeof v === "string") {
+        const trimmed = v.trim();
+        cursusPayload[key] = trimmed.length > 0 ? trimmed : null;
+      }
+    }
+    // Keep desiredJob in sync with profession (mirrors the registration form).
+    if ("profession" in cursusPayload && !("desiredJob" in cursusPayload)) {
+      cursusPayload.desiredJob = cursusPayload.profession;
+    }
+    const hasCursusUpdate = Object.keys(cursusPayload).length > 0;
+
     if (
       !desiredStatus &&
       !desiredRole &&
@@ -235,7 +303,9 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       !desiredLastName &&
       !desiredPhone &&
       !desiredEmail &&
-      !desiredPassword
+      !desiredPassword &&
+      !desiredPreferredLang &&
+      !hasCursusUpdate
     ) {
       return Response.json(
         { error: "Aucun champ à mettre à jour (status, role ou profil)." },
@@ -254,6 +324,34 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       const pwdErr = validatePasswordPolicy(desiredPassword);
       if (pwdErr) {
         return Response.json({ error: pwdErr }, { status: 400 });
+      }
+    }
+    if (desiredPreferredLang && !LANGS.has(desiredPreferredLang)) {
+      return Response.json(
+        { error: `Langue préférée invalide : ${desiredPreferredLang}.` },
+        { status: 400 }
+      );
+    }
+    if (hasCursusUpdate) {
+      if (cursusPayload.dateOfBirth) {
+        const d = new Date(cursusPayload.dateOfBirth);
+        if (Number.isNaN(d.getTime())) {
+          return Response.json(
+            { error: "Date de naissance invalide." },
+            { status: 400 }
+          );
+        }
+      }
+      if (
+        cursusPayload.italianLevel &&
+        !ITALIAN_LEVELS.has(cursusPayload.italianLevel)
+      ) {
+        return Response.json(
+          {
+            error: `Niveau d'italien invalide : ${cursusPayload.italianLevel}.`,
+          },
+          { status: 400 }
+        );
       }
     }
 
@@ -279,6 +377,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         status: true,
         isActive: true,
         email: true,
+        preferredLang: true,
       },
     });
 
@@ -286,6 +385,14 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return Response.json(
         { error: "Utilisateur introuvable." },
         { status: 404 }
+      );
+    }
+
+    // Cursus fields only apply to Candidate accounts.
+    if (hasCursusUpdate && target.role !== ROLES.Candidate) {
+      return Response.json(
+        { error: "Le cursus ne s'applique qu'aux comptes candidats." },
+        { status: 400 }
       );
     }
 
@@ -390,6 +497,10 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       updateData.email = desiredEmail;
       profileMeta.email = desiredEmail;
     }
+    if (desiredPreferredLang && desiredPreferredLang !== target.preferredLang) {
+      updateData.preferredLang = desiredPreferredLang;
+      profileMeta.preferredLang = desiredPreferredLang;
+    }
     if (desiredPassword) {
       updateData.passwordHash = await hashPassword(desiredPassword);
       profileMeta.password = "(réinitialisé)";
@@ -398,21 +509,50 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       auditMeta.profile = profileMeta;
     }
 
-    const updated = await db.user.update({
-      where: { id },
-      data: updateData,
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        status: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-        lastLoginAt: true,
-      },
+    // ─── Candidate cursus (CandidateProfile upsert) ─────────────────────
+    const cursusData: Record<string, unknown> = {};
+    const cursusMeta: Record<string, unknown> = {};
+    if (hasCursusUpdate) {
+      for (const [k, v] of Object.entries(cursusPayload)) {
+        if (k === "dateOfBirth") {
+          cursusData.dateOfBirth = v ? new Date(v) : null;
+          cursusMeta.dateOfBirth = v ?? "(vidé)";
+        } else {
+          cursusData[k] = v;
+          cursusMeta[k] = v ?? "(vidé)";
+        }
+      }
+      auditMeta.cursus = cursusMeta;
+    }
+
+    const updated = await db.$transaction(async (tx) => {
+      const u = await tx.user.update({
+        where: { id },
+        data: updateData,
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          status: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          isActive: true,
+          createdAt: true,
+          lastLoginAt: true,
+        },
+      });
+      if (hasCursusUpdate) {
+        await tx.candidateProfile.upsert({
+          where: { userId: id },
+          update: cursusData as Prisma.CandidateProfileUpdateInput,
+          create: {
+            userId: id,
+            ...cursusData,
+          } as Prisma.CandidateProfileUncheckedCreateInput,
+        });
+      }
+      return u;
     });
 
     await audit({
