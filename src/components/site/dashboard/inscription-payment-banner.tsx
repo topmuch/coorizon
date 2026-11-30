@@ -304,11 +304,6 @@ export function PaymentMethodDialog({
       description: "Paiement mobile par application Wave",
     },
     {
-      value: "orange-money",
-      title: "Payer avec Orange Money",
-      description: "Paiement mobile par compte Orange Money",
-    },
-    {
       value: "cash",
       title: "Paiement par espèces",
       description:
@@ -498,7 +493,7 @@ export function PaymentMethodDialog({
               <Label htmlFor="payment-phone">
                 {method === "cash"
                   ? "Votre numéro de téléphone (facultatif)"
-                  : "Votre numéro de téléphone (Wave / Orange Money) *"}
+                  : "Votre numéro de téléphone (Wave) *"}
               </Label>
               <Input
                 id="payment-phone"

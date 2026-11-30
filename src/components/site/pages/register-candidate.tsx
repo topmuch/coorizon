@@ -65,7 +65,6 @@ export function RegisterCandidatePage() {
     password: "",
     nationality: "Sénégal",
     residence: "Sénégal",
-    city: "",
     profession: "",
     educationLevel: "",
     italianLevel: "Aucun",
@@ -86,7 +85,6 @@ export function RegisterCandidatePage() {
       [form.email, "adresse email"],
       [form.phone, "téléphone"],
       [form.password, "mot de passe"],
-      [form.city, "ville"],
       [form.profession, "profession"],
       [form.educationLevel, "niveau d'études"],
       [form.department, "centre de formation (département)"],
@@ -121,7 +119,6 @@ export function RegisterCandidatePage() {
           phone: form.phone,
           nationality: form.nationality,
           residenceCountry: form.residence,
-          city: form.city,
           profession: form.profession,
           educationLevel: form.educationLevel,
           department: form.department,
@@ -262,9 +259,6 @@ export function RegisterCandidatePage() {
               </Select>
             </Field>
           </div>
-          <Field label="Ville" icon={MapPin}>
-            <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Dakar" />
-          </Field>
         </section>
 
         {/* ─── Section 4 : Département & région italienne ─────────────── */}

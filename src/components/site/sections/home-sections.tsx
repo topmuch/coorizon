@@ -101,7 +101,7 @@ export function SectorsSection() {
             <Users className="h-7 w-7" />
           </div>
           <div className="text-center sm:text-left">
-            <div className="text-4xl font-extrabold tracking-tight sm:text-5xl">200</div>
+            <div className="text-4xl font-extrabold tracking-tight sm:text-5xl">1200</div>
             <div className="mt-1 text-sm font-medium opacity-95 sm:text-base">Candidats accompagnés</div>
           </div>
         </div>
@@ -199,7 +199,7 @@ export function TrainingSection() {
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
-      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map((course) => (
           <Card key={course.id} className="group overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-lg">
             <div className={`${course.color} relative h-24 px-5 py-4 text-white`}>
@@ -212,8 +212,7 @@ export function TrainingSection() {
             <CardContent className="p-5">
               <h3 className="font-semibold text-navy">{course.title}</h3>
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{course.description}</p>
-              <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                <span>{course.duration} · {course.modules} modules</span>
+              <div className="mt-4 flex items-center justify-end text-xs text-muted-foreground">
                 <span>{course.lessons} leçons</span>
               </div>
             </CardContent>
@@ -229,7 +228,7 @@ export function JourneySection() {
     <SectionShell className="bg-navy text-white">
       <SectionHeading
         eyebrow="Le parcours candidat"
-        title={<span className="text-white">De l'inscription au départ en Italie</span>}
+        title={<span className="text-white">de l'inscription au départ en Italie</span>}
         description={
           <span className="text-slate-300">
             Apprenez l'italien, trouvez votre opportunité professionnelle et construisez votre avenir en Italie.
@@ -274,12 +273,12 @@ export function PlusCoorizonSection() {
       <div className="absolute inset-0 bg-gradient-to-br from-navy via-navy to-emerald-900" aria-hidden="true" />
       <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5 text-gold" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-2 text-lg font-semibold text-white backdrop-blur sm:text-2xl">
+            <Sparkles className="h-5 w-5 text-gold" />
             Bien plus qu'un recrutement
           </span>
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white text-balance sm:text-4xl">
-            Plus COORIZON : un accompagnement global
+            COORIZON est un accompagnement global
           </h2>
           <p className="mt-4 text-base leading-relaxed text-slate-200 text-balance sm:text-lg">
             Ressources, espaces d'apprentissage, Soft Skills Center, conseil personnalisé et démarches
@@ -301,7 +300,7 @@ export function PlusCoorizonSection() {
             onClick={() => navigate("plus-coorizon")}
             className="mt-8 bg-brand hover:bg-brand/90"
           >
-            Découvrir Plus COORIZON
+            Découvrir Espace COORIZON
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
@@ -352,7 +351,7 @@ export function TestimonialsSection() {
       <SectionHeading
         eyebrow="Témoignages"
         title="Ils ont réussi leur projet avec COORIZON"
-        description="Des candidats accompagnés de l'Afrique de l'Ouest jusqu'à leur poste en Italie."
+        description="Des candidats qui préparent leur projet professionnel en Italie avec COORIZON."
       />
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
         {testimonials.map((t) => (

@@ -35,7 +35,7 @@ export function HeroSection() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-white/90 text-balance">
             COORIZON vous accompagne dans votre projet professionnel en Italie grâce à la formation
-            linguistique, au recrutement et à l'accompagnement personnalisé.
+            linguistique, à l'insertion professionnelle et à l'accompagnement personnalisé.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

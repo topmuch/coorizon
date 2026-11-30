@@ -16,12 +16,13 @@ import { sendEmail, sendAdminAlert, emailWrap } from "@/lib/email";
  *
  * ALL rubriques of the registration form are MANDATORY (client + server
  * side enforcement): firstName, lastName, email, password, phone,
- * nationality, residenceCountry, city, profession, educationLevel,
+ * nationality, residenceCountry, profession, educationLevel,
  * department (centre de formation) and preferredItalianRegion.
+ * `city` is OPTIONAL (removed from the registration form).
  *
  * Body:
  *   firstName, lastName, email, password, phone,
- *   nationality, residenceCountry, city, desiredJob?, sector?, italianLevel?,
+ *   nationality, residenceCountry, city?, desiredJob?, sector?, italianLevel?,
  *   profession, educationLevel, department, preferredItalianRegion
  */
 export async function POST(req: NextRequest) {
@@ -54,12 +55,6 @@ export async function POST(req: NextRequest) {
     if (!phone) {
       return Response.json(
         { error: "Le téléphone est obligatoire." },
-        { status: 400 }
-      );
-    }
-    if (!city) {
-      return Response.json(
-        { error: "La ville est obligatoire." },
         { status: 400 }
       );
     }
@@ -117,7 +112,7 @@ export async function POST(req: NextRequest) {
           create: {
             nationality,
             residenceCountry,
-            city,
+            city: city || null,
             desiredJob,
             sector: typeof body.sector === "string" ? body.sector : null,
             profession,

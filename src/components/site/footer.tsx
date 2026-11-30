@@ -36,8 +36,7 @@ export function SiteFooter() {
             <Logo variant="light" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
               COORIZON est une plateforme de recrutement international, de formation en langue italienne et
-              d'accompagnement à l'immigration professionnelle vers l'Italie, dédiée aux talents du Sénégal
-              et d'Afrique de l'Ouest.
+              d'accompagnement à l'immigration professionnelle vers l'Italie, dédiée aux talents du Sénégal.
             </p>
             <div className="mt-5 flex items-center gap-3">
               <SocialIcon href="#" label="LinkedIn"><Linkedin className="h-4 w-4" /></SocialIcon>

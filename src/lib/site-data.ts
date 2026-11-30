@@ -294,38 +294,64 @@ export const courses: Course[] = [
       "Argumentez, négociez et présentez en italien avec aisance. Compréhension fine de documents professionnels et médias.",
     color: "bg-italian-red",
   },
+  {
+    id: "course-c1",
+    level: "C1",
+    title: "Italien confirmé — Expertise professionnelle",
+    subtitle: "Niveau C1 du CECRL",
+    duration: "110 h",
+    lessons: 68,
+    modules: 10,
+    levelLabel: "C1",
+    description:
+      "Comprenez des documents complexes, animez des réunions et rédigez des rapports professionnels en italien avec fluidité.",
+    color: "bg-amber-600",
+  },
+  {
+    id: "course-c2",
+    level: "C2",
+    title: "Italien maîtrise — Bilingue professionnel",
+    subtitle: "Niveau C2 du CECRL",
+    duration: "120 h",
+    lessons: 74,
+    modules: 11,
+    levelLabel: "C2",
+    description:
+      "Atteignez une maîtrise complète de la langue italienne : nuances, registre professionnel et communication experte en entreprise.",
+    color: "bg-slate-800",
+  },
 ];
 
 export const testimonials: Testimonial[] = [
   {
     id: "t1",
-    name: "Aïssatou Diallo",
-    role: "Aide-soignante",
-    location: "Bergame, Italie",
+    name: "Fatoumata FOFANA",
+    role: "Comptable",
+    location: "Sénégal",
     quote:
-      "Grâce à COORIZON, j'ai suivi la formation en italien puis été recrutée dans une maison de retraite. L'accompagnement pour le visa a été impeccable.",
+      "Comptable de métier, je me suis inscrite au programme COORIZON pour aller travailler en Italie. Les cours se passent très bien et je suis convaincue que je vais réaliser mon projet professionnel.",
     rating: 5,
-    initials: "AD",
+    initials: "FF",
   },
   {
     id: "t2",
-    name: "Mamadou Sow",
-    role: "Chef de partie",
-    location: "Florence, Italie",
+    name: "Amdy MOUSTAPHA",
+    role: "Chauffeur",
+    location: "Yarakh, Sénégal",
     quote:
-      "La plateforme m'a permis de mettre en valeur mon CV et de postuler à des offres sérieuses. Aujourd'hui je travaille dans un restaurant toscan.",
+      "J'habite Yarakh, une zone de grands départs de pirogues. En tant que chauffeur, mon profil intéresse les entreprises partenaires.",
     rating: 5,
-    initials: "MS",
+    initials: "AM",
   },
   {
     id: "t3",
-    name: "Fatou Ndiaye",
-    role: "Opératrice agroalimentaire",
-    location: "Rome, Italie",
+    name: "Dieynaba SALL",
+    role: "Logisticienne",
+    location: "Sénégal",
     quote:
-      "Tout le parcours, de la formation linguistique au dossier administratif, a été clair et structuré. Mon agent répondait à toutes mes questions.",
+      "Je suis logisticienne. Mes compétences me confèrent une grande employabilité auprès des entreprises italiennes. COORIZON est une formidable opportunité professionnelle.",
     rating: 5,
-    initials: "FN",
+    initials: "DS",
   },
 ];
 
@@ -384,13 +410,13 @@ export const faqItems: FaqItem[] = [
     category: "Inscription",
     question: "L'inscription sur COORIZON est-elle payante ?",
     answer:
-      "La création de compte candidat et la consultation des offres sont gratuites. Certaines formations avancées et prestations d'accompagnement peuvent être payantes et sont clairement indiquées avant tout engagement.",
+      "Oui, la participation à la formation est payante.",
   },
   {
     category: "Inscription",
     question: "Qui peut s'inscrire comme candidat ?",
     answer:
-      "Toute personne résidant au Sénégal ou en Afrique de l'Ouest, majeure, souhaitant travailler et s'installer professionnellement en Italie. Un profil complet et des documents validés augmentent vos chances de sélection.",
+      "Toute personne majeure de 18 à 50 ans résidant au Sénégal.",
   },
   {
     category: "Formation",
@@ -402,7 +428,7 @@ export const faqItems: FaqItem[] = [
     category: "Formation",
     question: "Les attestations sont-elles des certifications officielles ?",
     answer:
-      "Non. Les attestations générées par COORIZON sont internes et attestent de votre suivi et réussite aux parcours de la plateforme. Elles ne se substituent pas aux certifications officielles reconnues par les institutions.",
+      "Oui, les attestations sont certifiées et délivrées par une université italienne.",
   },
   {
     category: "Recrutement",
@@ -414,7 +440,7 @@ export const faqItems: FaqItem[] = [
     category: "Recrutement",
     question: "Combien de temps prend un processus de recrutement ?",
     answer:
-      "Cela dépend du poste et de l'entreprise. En moyenne, entre la candidature et le départ, comptez 2 à 4 mois, incluant la formation linguistique, l'entretien et les démarches administratives (visa, contrat).",
+      "En moyenne, entre la candidature et le départ, comptez 6 à 8 mois, incluant la formation linguistique, l'entretien et les démarches administratives (visa, contrat).",
   },
   {
     category: "Immigration",
