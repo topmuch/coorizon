@@ -490,7 +490,7 @@ function PaymentRow({
               ) : null}
               {payment.provider ? (
                 <span className="uppercase tracking-wide">
-                  via {payment.provider}
+                  via {payment.provider === "cash" ? "Espèces" : payment.provider === "orange-money" ? "Orange Money" : payment.provider === "wave" ? "Wave" : payment.provider}
                 </span>
               ) : null}
             </div>

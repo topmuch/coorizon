@@ -43,6 +43,7 @@ export async function GET() {
               currency: true,
               provider: true,
               phone: true,
+              scheduledAt: true,
             },
             orderBy: { createdAt: "desc" },
           }),

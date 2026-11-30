@@ -13,15 +13,17 @@ import { getPlatformSettings } from "@/lib/platform-settings";
  * POST /api/candidate/forfait
  *
  * Candidate requests to pay the inscription (formation forfait). Body:
- *   { method: "wave" | "orange-money", phone?: string }
+ *   { method: "wave" | "orange-money" | "cash",
+ *     phone?: string,                // REQUIRED for wave / orange-money
+ *     scheduledAt?: string }         // REQUIRED for cash (ISO date + time)
  *
  * Creates a Pending payment linked to the forfait service with the chosen
- * payment method (Wave / Orange Money) and the contact number. The
- * administration validates it in the "Paiements" / "Forfait" tabs — the
- * candidate CANNOT self-confirm this payment.
+ * payment method. The administration validates it in the "Paiements" /
+ * "Forfait" tabs — the candidate CANNOT self-confirm this payment.
  *
- * If a request is already pending, the method / phone are UPDATED (the
- * candidate may change their choice until the payment is confirmed).
+ * If a request is already pending, the method / phone / appointment are
+ * UPDATED (the candidate may change their choice until the payment is
+ * confirmed).
  *
  * Response: 201 { payment, updated: boolean }
  */
@@ -33,21 +35,30 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json().catch(() => null)) as
-      | { method?: unknown; phone?: unknown }
+      | { method?: unknown; phone?: unknown; scheduledAt?: unknown }
       | null;
 
     // ─── Validate the payment method ──────────────────────────────────────
     const methodRaw = typeof body?.method === "string" ? body.method.toLowerCase() : "";
-    if (methodRaw !== "wave" && methodRaw !== "orange-money") {
+    if (
+      methodRaw !== "wave" &&
+      methodRaw !== "orange-money" &&
+      methodRaw !== "cash"
+    ) {
       return Response.json(
-        { error: "Veuillez choisir un moyen de paiement (Wave ou Orange Money)." },
+        { error: "Veuillez choisir un moyen de paiement (Wave, Orange Money ou espèces)." },
         { status: 400 }
       );
     }
-    const method: "wave" | "orange-money" = methodRaw;
-    const methodLabel = method === "wave" ? "Wave" : "Orange Money";
+    const method: "wave" | "orange-money" | "cash" = methodRaw;
+    const methodLabel =
+      method === "wave"
+        ? "Wave"
+        : method === "orange-money"
+          ? "Orange Money"
+          : "espèces";
 
-    // ─── Validate the optional phone number ───────────────────────────────
+    // ─── Validate the phone number (MANDATORY for Wave / Orange Money) ────
     let phone: string | null = null;
     if (typeof body?.phone === "string" && body.phone.trim().length > 0) {
       const cleaned = body.phone.trim().replace(/\s+/g, " ");
@@ -59,6 +70,42 @@ export async function POST(req: NextRequest) {
         );
       }
       phone = cleaned;
+    }
+    if (method !== "cash" && !phone) {
+      return Response.json(
+        {
+          error:
+            method === "wave"
+              ? "Votre numéro Wave est obligatoire pour transmettre la demande."
+              : "Votre numéro Orange Money est obligatoire pour transmettre la demande.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // ─── Validate the appointment (REQUIRED for cash) ─────────────────────
+    let scheduledAt: Date | null = null;
+    if (method === "cash") {
+      if (typeof body?.scheduledAt !== "string" || body.scheduledAt.trim() === "") {
+        return Response.json(
+          { error: "Veuillez choisir la date et l'heure de votre rendez-vous." },
+          { status: 400 }
+        );
+      }
+      const parsed = new Date(body.scheduledAt);
+      if (Number.isNaN(parsed.getTime())) {
+        return Response.json(
+          { error: "La date de rendez-vous choisie est invalide." },
+          { status: 400 }
+        );
+      }
+      if (parsed.getTime() < Date.now() - 60_000) {
+        return Response.json(
+          { error: "Le rendez-vous doit être à une date et une heure à venir." },
+          { status: 400 }
+        );
+      }
+      scheduledAt = parsed;
     }
 
     const user = await db.user.findUnique({
@@ -79,32 +126,44 @@ export async function POST(req: NextRequest) {
       select: { id: true },
     });
 
-    // Create OR update (change of method / phone while still pending).
+    // Create OR update (change of method / phone / appointment while pending).
     const updated = Boolean(existingPending);
+    const paymentData = {
+      amount: service.price,
+      currency: service.currency,
+      description: service.name,
+      provider: method,
+      phone,
+      scheduledAt,
+    };
     const payment = existingPending
       ? await db.payment.update({
           where: { id: existingPending.id },
-          data: {
-            amount: service.price,
-            currency: service.currency,
-            description: service.name,
-            provider: method,
-            phone,
+          data: paymentData,
+          select: {
+            id: true,
+            amount: true,
+            currency: true,
+            status: true,
+            createdAt: true,
+            scheduledAt: true,
           },
-          select: { id: true, amount: true, currency: true, status: true, createdAt: true },
         })
       : await db.payment.create({
           data: {
             userId: session.user.id,
             serviceId: service.id,
-            amount: service.price,
-            currency: service.currency,
-            description: service.name,
             status: "Pending",
-            provider: method,
-            phone,
+            ...paymentData,
           },
-          select: { id: true, amount: true, currency: true, status: true, createdAt: true },
+          select: {
+            id: true,
+            amount: true,
+            currency: true,
+            status: true,
+            createdAt: true,
+            scheduledAt: true,
+          },
         });
 
     await audit({
@@ -112,7 +171,7 @@ export async function POST(req: NextRequest) {
       action: updated ? "forfait.request_updated" : "forfait.request",
       targetType: "Payment",
       targetId: payment.id,
-      metadata: { amount: payment.amount, currency: payment.currency, method, phone },
+      metadata: { amount: payment.amount, currency: payment.currency, method, phone, scheduledAt },
       req,
     });
 
@@ -127,10 +186,24 @@ export async function POST(req: NextRequest) {
       month: "long",
       year: "numeric",
     });
+    const appointmentLabel = scheduledAt
+      ? `${scheduledAt.toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })} à ${scheduledAt.toLocaleTimeString("fr-FR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`
+      : null;
+
+    const contactLine = `Email : ${session.user.email} · Téléphone : ${phone ?? "non communiqué"} · Date : ${dateLabel}.`;
 
     const adminMessage =
-      `Monsieur ${clientName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) par ${methodLabel}. ` +
-      `Email : ${session.user.email} · Téléphone : ${phone ?? "non communiqué"} · Date : ${dateLabel}.`;
+      method === "cash"
+        ? `Monsieur ${clientName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) en espèces au bureau. Rendez-vous souhaité : ${appointmentLabel}. ${contactLine}`
+        : `Monsieur ${clientName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) par ${methodLabel}. ${contactLine}`;
 
     // Visual notification: badge on the "Paiements" section of the back-office.
     await notifyAdmins({
@@ -146,13 +219,20 @@ export async function POST(req: NextRequest) {
     await sendAdminAlert(
       updated
         ? "COORIZON — Demande de paiement mise à jour"
-        : "COORIZON — Nouvelle demande de paiement d'inscription",
+        : method === "cash"
+          ? "COORIZON — Nouvelle demande de paiement en espèces (rendez-vous)"
+          : "COORIZON — Nouvelle demande de paiement d'inscription",
       emailWrap(
         updated ? "Demande de paiement mise à jour" : "Nouvelle demande de paiement",
         [
           `Client : Monsieur ${clientName} (${session.user.email})`,
           `Montant : ${amountLabel}`,
-          `Moyen de paiement souhaité : ${methodLabel}`,
+          method === "cash"
+            ? `Moyen de paiement souhaité : Espèces (paiement au bureau)`
+            : `Moyen de paiement souhaité : ${methodLabel}`,
+          ...(method === "cash" && appointmentLabel
+            ? [`Rendez-vous souhaité par le candidat : ${appointmentLabel}`]
+            : []),
           `Téléphone : ${phone ?? "non communiqué"}`,
           `Date : ${dateLabel}`,
           "",
@@ -169,10 +249,16 @@ export async function POST(req: NextRequest) {
       body: emailWrap("Demande de paiement enregistrée", [
         `Bonjour ${clientName},`,
         "",
-        `Votre demande de paiement par ${methodLabel} (${amountLabel}) a été enregistrée${
+        `Votre demande de paiement ${
+          method === "cash"
+            ? `en espèces (rendez-vous souhaité : ${appointmentLabel})`
+            : `par ${methodLabel}`
+        } (${amountLabel}) a été enregistrée${
           updated ? " et mise à jour" : ""
         }.`,
-        "Un administrateur vous contactera très prochainement pour finaliser le paiement de votre inscription.",
+        method === "cash"
+          ? "Un administrateur vous contactera très prochainement pour confirmer votre rendez-vous et finaliser le paiement de votre inscription."
+          : "Un administrateur vous contactera très prochainement pour finaliser le paiement de votre inscription.",
         settings.forfait.durationLabel
           ? `Forfait : ${settings.forfait.name} — ${settings.forfait.durationLabel}.`
           : `Forfait : ${settings.forfait.name}.`,

@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   AlertCircle,
+  CalendarClock,
   Check,
   CheckCircle2,
   Clock,
@@ -102,6 +103,8 @@ interface ForfaitPayment {
   provider: string | null;
   /** Contact number given by the candidate for Wave / Orange Money. */
   phone: string | null;
+  /** Appointment chosen by the candidate for a cash payment. */
+  scheduledAt: string | null;
   invoiceNumber: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -814,6 +817,12 @@ export function AdminForfait() {
                               {p.phone ?? p.user.phone}
                             </div>
                           ) : null}
+                          {p.provider === "cash" && p.scheduledAt ? (
+                            <div className="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-700">
+                              <CalendarClock className="size-3" aria-hidden />
+                              RDV : {formatDateTimeFr(p.scheduledAt)}
+                            </div>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {formatDateTimeFr(p.createdAt)}
@@ -890,6 +899,12 @@ export function AdminForfait() {
                           <span className="ml-2 text-xs text-muted-foreground">
                             {p.phone ?? p.user.phone}
                           </span>
+                        ) : null}
+                        {p.provider === "cash" && p.scheduledAt ? (
+                          <div className="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-700">
+                            <CalendarClock className="size-3" aria-hidden />
+                            RDV : {formatDateTimeFr(p.scheduledAt)}
+                          </div>
                         ) : null}
                       </div>
                     </div>

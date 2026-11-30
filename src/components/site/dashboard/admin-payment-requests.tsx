@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Bell,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Loader2,
@@ -43,6 +44,8 @@ interface ForfaitRequest {
   status: string;
   provider: string | null;
   phone: string | null;
+  /** Appointment chosen by the candidate for a cash payment. */
+  scheduledAt: string | null;
   invoiceNumber: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -192,8 +195,8 @@ export function AdminPaymentRequests({ onChanged }: { onChanged?: () => void }) 
                 ) : null}
               </h2>
               <p className="text-sm text-muted-foreground">
-                Candidats inscrits souhaitant payer leur inscription par Wave
-                ou Orange Money.
+                Candidats inscrits souhaitant payer leur inscription par Wave,
+                Orange Money ou en espèces.
               </p>
             </div>
           </div>
@@ -263,6 +266,12 @@ export function AdminPaymentRequests({ onChanged }: { onChanged?: () => void }) 
                         {request.user.email}
                         {request.phone ? ` · ${request.phone}` : " · Téléphone non communiqué"}
                       </div>
+                      {request.provider === "cash" && request.scheduledAt ? (
+                        <div className="mt-0.5 flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <CalendarClock className="size-3.5" aria-hidden />
+                          Rendez-vous souhaité : {formatDateTimeFr(request.scheduledAt)}
+                        </div>
+                      ) : null}
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         Demande du {formatDateTimeFr(request.createdAt)} —{" "}
                         <strong className="text-ink">

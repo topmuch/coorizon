@@ -23,10 +23,12 @@ export interface CandidateAccessState {
     createdAt: string;
     amount: number;
     currency: string;
-    /** Chosen payment method: "wave" | "orange-money" (null for legacy requests). */
+    /** Chosen payment method: "wave" | "orange-money" | "cash" (null for legacy requests). */
     provider: string | null;
     /** Contact number given for Wave / Orange Money. */
     phone: string | null;
+    /** Appointment chosen by the candidate for a cash payment. */
+    scheduledAt: string | null;
   } | null;
   paidRequest: {
     id: string;
@@ -37,8 +39,11 @@ export interface CandidateAccessState {
 
 /** Optional payload sent with the payment request (chosen method + contact). */
 export interface BuyForfaitInput {
-  method: "wave" | "orange-money";
+  method: "wave" | "orange-money" | "cash";
+  /** REQUIRED for wave / orange-money; optional for cash. */
   phone?: string;
+  /** REQUIRED for cash (ISO date + time of the requested appointment). */
+  scheduledAt?: string;
 }
 
 export interface CandidateAccessContextValue {
@@ -107,7 +112,11 @@ export function CandidateAccessProvider({
             ...(input
               ? {
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ method: input.method, phone: input.phone ?? "" }),
+                  body: JSON.stringify({
+                    method: input.method,
+                    phone: input.phone ?? "",
+                    scheduledAt: input.scheduledAt ?? "",
+                  }),
                 }
               : {}),
           });
