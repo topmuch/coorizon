@@ -17,10 +17,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  PaymentMethodDialog,
+} from "@/components/site/dashboard/inscription-payment-banner";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/format-currency";
-import { useCandidateAccess, type CandidateAccessState } from "@/lib/candidate-access";
+import {
+  useCandidateAccess,
+  type BuyForfaitInput,
+  type CandidateAccessState,
+} from "@/lib/candidate-access";
 import { useSiteRouter } from "@/lib/site-router";
 
 // ─── Shared copy ───────────────────────────────────────────────────────────
@@ -279,18 +286,13 @@ export function CandidateForfait() {
   const { access, loading, refresh, buyForfait } = useCandidateAccess();
   const { toast } = useToast();
   const [submitting, setSubmitting] = React.useState(false);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
 
-  const handleBuy = async () => {
+  const handleBuy = async (input: BuyForfaitInput) => {
     setSubmitting(true);
-    const result = await buyForfait();
+    const result = await buyForfait(input);
     setSubmitting(false);
-    if (result.ok) {
-      toast({
-        title: "Demande envoyée",
-        description:
-          "Votre demande est en attente de validation par l'administration.",
-      });
-    } else {
+    if (!result.ok) {
       toast({
         title: "Erreur",
         description:
@@ -298,6 +300,7 @@ export function CandidateForfait() {
         variant: "destructive",
       });
     }
+    return result;
   };
 
   if (loading && !access) {
@@ -338,6 +341,18 @@ export function CandidateForfait() {
   }
 
   return (
-    <PurchaseForfait access={access} submitting={submitting} onBuy={() => void handleBuy()} />
+    <>
+      <PurchaseForfait
+        access={access}
+        submitting={submitting}
+        onBuy={() => setDialogOpen(true)}
+      />
+      <PaymentMethodDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        amountLabel={formatAmount(access.forfait.amount, access.forfait.currency)}
+        onSubmit={handleBuy}
+      />
+    </>
   );
 }

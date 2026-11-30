@@ -67,6 +67,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { formatAmount } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
+import {
+  MethodBadge,
+} from "./inscription-payment-banner";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -97,6 +100,8 @@ interface ForfaitPayment {
   description: string;
   status: PaymentStatus;
   provider: string | null;
+  /** Contact number given by the candidate for Wave / Orange Money. */
+  phone: string | null;
   invoiceNumber: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -780,6 +785,7 @@ export function AdminForfait() {
                   <TableHeader className="sticky top-0 z-10 bg-card">
                     <TableRow>
                       <TableHead className="min-w-[220px]">Client</TableHead>
+                      <TableHead className="min-w-[150px]">Moyen de paiement</TableHead>
                       <TableHead>Date de demande</TableHead>
                       <TableHead>Montant</TableHead>
                       <TableHead>Statut</TableHead>
@@ -800,6 +806,14 @@ export function AdminForfait() {
                               {p.user.email}
                             </div>
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          <MethodBadge provider={p.provider} />
+                          {(p.phone ?? p.user.phone) ? (
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              {p.phone ?? p.user.phone}
+                            </div>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {formatDateTimeFr(p.createdAt)}
@@ -869,6 +883,14 @@ export function AdminForfait() {
                       <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                         <Mail className="size-3" />
                         {p.user.email}
+                      </div>
+                      <div className="mt-1">
+                        <MethodBadge provider={p.provider} />
+                        {(p.phone ?? p.user.phone) ? (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {p.phone ?? p.user.phone}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                     <StatusBadge status={p.status} />

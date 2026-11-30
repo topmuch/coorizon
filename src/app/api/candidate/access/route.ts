@@ -36,7 +36,14 @@ export async function GET() {
       ? await Promise.all([
           db.payment.findFirst({
             where: { userId: session.user.id, serviceId: service.id, status: "Pending" },
-            select: { id: true, createdAt: true, amount: true, currency: true },
+            select: {
+              id: true,
+              createdAt: true,
+              amount: true,
+              currency: true,
+              provider: true,
+              phone: true,
+            },
             orderBy: { createdAt: "desc" },
           }),
           db.payment.findFirst({

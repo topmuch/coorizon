@@ -23,6 +23,10 @@ export interface CandidateAccessState {
     createdAt: string;
     amount: number;
     currency: string;
+    /** Chosen payment method: "wave" | "orange-money" (null for legacy requests). */
+    provider: string | null;
+    /** Contact number given for Wave / Orange Money. */
+    phone: string | null;
   } | null;
   paidRequest: {
     id: string;
@@ -31,11 +35,17 @@ export interface CandidateAccessState {
   } | null;
 }
 
+/** Optional payload sent with the payment request (chosen method + contact). */
+export interface BuyForfaitInput {
+  method: "wave" | "orange-money";
+  phone?: string;
+}
+
 export interface CandidateAccessContextValue {
   access: CandidateAccessState | null;
   loading: boolean;
   refresh: () => Promise<void>;
-  buyForfait: () => Promise<{ ok: boolean; error?: string }>;
+  buyForfait: (input?: BuyForfaitInput) => Promise<{ ok: boolean; error?: string }>;
 }
 
 // ─── Context ───────────────────────────────────────────────────────────────
@@ -88,33 +98,42 @@ export function CandidateAccessProvider({
   }, [refresh]);
 
   const buyForfait =
-    React.useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-      try {
-        const res = await fetch("/api/candidate/forfait", {
-          method: "POST",
-          credentials: "include",
-        });
-        if (res.status === 201) {
-          await refresh();
-          return { ok: true };
+    React.useCallback(
+      async (input?: BuyForfaitInput): Promise<{ ok: boolean; error?: string }> => {
+        try {
+          const res = await fetch("/api/candidate/forfait", {
+            method: "POST",
+            credentials: "include",
+            ...(input
+              ? {
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ method: input.method, phone: input.phone ?? "" }),
+                }
+              : {}),
+          });
+          if (res.status === 201) {
+            await refresh();
+            return { ok: true };
+          }
+          const data = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          return {
+            ok: false,
+            error:
+              data.error ??
+              "Impossible d'enregistrer votre demande. Veuillez réessayer.",
+          };
+        } catch {
+          return {
+            ok: false,
+            error:
+              "Impossible de contacter le serveur. Vérifiez votre connexion puis réessayez.",
+          };
         }
-        const data = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        return {
-          ok: false,
-          error:
-            data.error ??
-            "Impossible d'enregistrer votre demande. Veuillez réessayer.",
-        };
-      } catch {
-        return {
-          ok: false,
-          error:
-            "Impossible de contacter le serveur. Vérifiez votre connexion puis réessayez.",
-        };
-      }
-    }, [refresh]);
+      },
+      [refresh]
+    );
 
   const value = React.useMemo(
     () => ({ access, loading, refresh, buyForfait }),

@@ -822,7 +822,9 @@ model Payment {
   currency        String        @default("EUR")
   description     String
   status          PaymentStatus @default(Pending)
-  provider        String?       // "stripe" | "local"
+  provider        String?       // "stripe" | "local" | "wave" | "orange-money"
+  /** Contact number given by the candidate for Wave / Orange Money payments. */
+  phone           String?
   providerPaymentId String?
   invoiceNumber   String?
   receiptUrl      String?

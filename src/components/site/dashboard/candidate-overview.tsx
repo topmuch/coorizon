@@ -21,6 +21,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  InscriptionPaymentBanner,
+} from "@/components/site/dashboard/inscription-payment-banner";
 import { useSession } from "@/lib/auth/session-provider";
 import { useSiteRouter } from "@/lib/site-router";
 import { cn } from "@/lib/utils";
@@ -379,6 +382,9 @@ export function CandidateOverview() {
 
   return (
     <div className="space-y-6">
+      {/* Inscription payment banner (welcome → Wave / Orange Money request) */}
+      <InscriptionPaymentBanner />
+
       {/* Welcome header */}
       <header>
         <h1 className="text-2xl font-bold text-navy sm:text-3xl">

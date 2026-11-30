@@ -57,6 +57,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { AdminServices } from "./admin-services";
+import {
+  AdminPaymentRequests,
+} from "./admin-payment-requests";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -241,6 +244,8 @@ function providerLabel(provider: string | null): string {
   const p = provider.toLowerCase();
   if (p === "stripe") return "Stripe";
   if (p === "local") return "Local";
+  if (p === "wave") return "Wave";
+  if (p === "orange-money") return "Orange Money";
   return provider;
 }
 
@@ -516,8 +521,11 @@ export function AdminPayments() {
           </TabsTrigger>
         </TabsList>
 
-        {/* ─── Payments tab ──────────────────────────────────────────── */}
+        {/* ─── Payments tab ─────────────────────────────────────── */}
         <TabsContent value="payments" className="mt-6 space-y-6">
+          {/* Pending inscription payment requests (Wave / Orange Money) */}
+          <AdminPaymentRequests onChanged={() => void fetchPayments()} />
+
           {/* Stats row */}
           <section
             aria-label="Statistiques commerciales"
