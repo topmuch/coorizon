@@ -20,6 +20,7 @@ import {
   Calendar,
   Building2,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -54,6 +55,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { AdminServices } from "./admin-services";
@@ -369,6 +380,10 @@ export function AdminPayments() {
   const [refundTarget, setRefundTarget] = React.useState<PaymentListItem | null>(null);
   const [refundReason, setRefundReason] = React.useState("");
 
+  // Delete confirmation
+  const [deleteTarget, setDeleteTarget] = React.useState<PaymentListItem | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
+
   // Tab state
   const [tab, setTab] = React.useState<string>("payments");
 
@@ -480,6 +495,39 @@ export function AdminPayments() {
       });
     } finally {
       setPendingRefundId(null);
+    }
+  };
+
+  // ─── Delete action ─────────────────────────────────────────────────────
+  const handleDeletePayment = async () => {
+    if (!deleteTarget) return;
+    setPendingDeleteId(deleteTarget.id);
+    try {
+      const res = await fetch(`/api/admin/payments/${deleteTarget.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Échec de la suppression.");
+      }
+      toast({
+        title: "Paiement supprimé",
+        description: `Le paiement de ${fullName(deleteTarget)} (${formatEuro(
+          deleteTarget.amount,
+          deleteTarget.currency
+        )}) a été supprimé définitivement.`,
+      });
+      setDeleteTarget(null);
+      await fetchPayments();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setPendingDeleteId(null);
     }
   };
 
@@ -755,6 +803,20 @@ export function AdminPayments() {
                                   Rembourser
                                 </Button>
                               )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={pendingDeleteId === p.id}
+                                onClick={() => setDeleteTarget(p)}
+                                className="text-italian-red hover:bg-italian-red/5 hover:text-italian-red"
+                              >
+                                {pendingDeleteId === p.id ? (
+                                  <Loader2 className="mr-1 size-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="mr-1 size-4" />
+                                )}
+                                Supprimer
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -853,6 +915,20 @@ export function AdminPayments() {
                             Rembourser
                           </Button>
                         )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={pendingDeleteId === p.id}
+                          onClick={() => setDeleteTarget(p)}
+                          className="flex-1 text-italian-red hover:bg-italian-red/5 hover:text-italian-red"
+                        >
+                          {pendingDeleteId === p.id ? (
+                            <Loader2 className="mr-1.5 size-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="mr-1.5 size-4" />
+                          )}
+                          Supprimer
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -1199,6 +1275,63 @@ export function AdminPayments() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* ─── Delete confirmation ─────────────────────────────────────────── */}
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && pendingDeleteId === null) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="size-5 text-italian-red" />
+              Supprimer ce paiement ?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && (
+                <>
+                  Vous êtes sur le point de supprimer définitivement le
+                  paiement de{" "}
+                  <span className="font-semibold text-ink">
+                    {fullName(deleteTarget)}
+                  </span>{" "}
+                  — {deleteTarget.description} (
+                  {formatEuro(deleteTarget.amount, deleteTarget.currency)}).
+                  Cette action est irréversible et le paiement disparaîtra
+                  également de l&apos;espace du candidat.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pendingDeleteId !== null}>
+              Annuler
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDeletePayment();
+              }}
+              disabled={pendingDeleteId !== null}
+              className="bg-italian-red text-white hover:bg-italian-red/90 focus-visible:ring-italian-red/40"
+            >
+              {pendingDeleteId !== null ? (
+                <>
+                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  Suppression…
+                </>
+              ) : (
+                <>
+                  <Trash2 className="mr-1.5 size-4" />
+                  Supprimer définitivement
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

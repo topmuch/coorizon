@@ -173,3 +173,74 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     return authErrorResponse(error);
   }
 }
+
+/**
+ * DELETE /api/admin/payments/[id]
+ *
+ * Permanently delete a payment record (all statuses). The related user is
+ * notified in-app so they are aware the record was removed. Admin/SuperAdmin
+ * only. Also writes an audit entry.
+ */
+export async function DELETE(req: NextRequest, { params }: RouteParams) {
+  try {
+    const session = await requireSession();
+    if (!isAdmin(session.user.role)) {
+      return Response.json(
+        { error: "Accès réservé aux administrateurs." },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await params;
+
+    const existing = await db.payment.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        description: true,
+        amount: true,
+        currency: true,
+        status: true,
+        userId: true,
+        user: { select: { firstName: true, lastName: true, email: true } },
+      },
+    });
+
+    if (!existing) {
+      return Response.json(
+        { error: "Paiement introuvable." },
+        { status: 404 }
+      );
+    }
+
+    await db.payment.delete({ where: { id } });
+
+    // Best-effort in-app notification to the owner.
+    await notify({
+      userId: existing.userId,
+      type: "Warning",
+      title: "Paiement supprimé",
+      message: `Le paiement « ${existing.description} » a été retiré de votre historique par l'administration.`,
+      link: "dashboard?section=payments",
+    }).catch(() => {});
+
+    await audit({
+      actorId: session.user.id,
+      action: "admin.payment.delete",
+      targetType: "Payment",
+      targetId: id,
+      metadata: {
+        amount: existing.amount,
+        currency: existing.currency,
+        status: existing.status,
+        description: existing.description,
+        userEmail: existing.user.email,
+      },
+      req,
+    });
+
+    return Response.json({ ok: true }, { status: 200 });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}

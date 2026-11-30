@@ -43,6 +43,13 @@ export function middleware(req: NextRequest) {
 
   const response = NextResponse.next();
 
+  // API responses must never be cached by the browser: all endpoints are
+  // session-scoped and real-time. Without this header some browsers
+  // (notably Safari/iOS) heuristically cache GET responses, which makes a
+  // freshly-registered admin account display stale data (deleted entries
+  // still visible, new entries missing).
+  response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+
   // Security headers
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");

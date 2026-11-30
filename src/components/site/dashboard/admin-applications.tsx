@@ -28,6 +28,7 @@ import {
   GraduationCap,
   Plane,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +66,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatAmount } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import {
@@ -426,6 +437,10 @@ export function AdminApplications() {
   // Details dialog
   const [detailApp, setDetailApp] = React.useState<ApplicationListItem | null>(null);
 
+  // Delete confirmation
+  const [deleteApp, setDeleteApp] = React.useState<ApplicationListItem | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
+
   // Export / email dialog state
   const [showExportDialog, setShowExportDialog] = React.useState(false);
   const [allApps, setAllApps] = React.useState<ApplicationListItem[]>([]);
@@ -486,6 +501,40 @@ export function AdminApplications() {
 
   const applySearch = () => {
     setAppliedSearch(searchInput.trim());
+  };
+
+  // ─── Delete action ───────────────────────────────────────────────────────
+  const handleDeleteApplication = async () => {
+    if (!deleteApp) return;
+    setPendingDeleteId(deleteApp.id);
+    try {
+      const kind = isFormation(deleteApp) ? "formation" : "offer";
+      const res = await fetch(
+        `/api/admin/applications/${deleteApp.id}?kind=${kind}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Échec de la suppression.");
+      }
+      toast({
+        title: "Candidature supprimée",
+        description: `La candidature de ${fullNameOf(deleteApp.candidate)} a été supprimée définitivement.`,
+      });
+      setDeleteApp(null);
+      await fetchApplications();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setPendingDeleteId(null);
+    }
   };
 
   const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1018,6 +1067,8 @@ export function AdminApplications() {
                       key={app.id}
                       application={app}
                       onDetails={() => setDetailApp(app)}
+                      onDelete={() => setDeleteApp(app)}
+                      deletePending={pendingDeleteId === app.id}
                     />
                   ))}
                 </TableBody>
@@ -1029,7 +1080,12 @@ export function AdminApplications() {
           <ul className="space-y-3 lg:hidden">
             {applications.map((app) => (
               <li key={app.id}>
-                <ApplicationCardMobile application={app} onDetails={() => setDetailApp(app)} />
+                <ApplicationCardMobile
+                  application={app}
+                  onDetails={() => setDetailApp(app)}
+                  onDelete={() => setDeleteApp(app)}
+                  deletePending={pendingDeleteId === app.id}
+                />
               </li>
             ))}
           </ul>
@@ -1108,6 +1164,64 @@ export function AdminApplications() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {/* ─── Delete confirmation ─────────────────────────────────────────── */}
+      <AlertDialog
+        open={deleteApp !== null}
+        onOpenChange={(open) => {
+          if (!open && pendingDeleteId === null) setDeleteApp(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-italian-red" />
+              Supprimer cette candidature ?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteApp && (
+                <>
+                  Vous êtes sur le point de supprimer définitivement la
+                  candidature de{" "}
+                  <span className="font-semibold text-ink">
+                    {fullNameOf(deleteApp.candidate)}
+                  </span>{" "}
+                  pour « {deleteApp.jobOffer.title} ».{" "}
+                  {isFormation(deleteApp)
+                    ? "L'inscription au Forfait Formation associée sera également supprimée."
+                    : "L'historique et les entretiens liés seront supprimés."}{" "}
+                  Cette action est irréversible.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pendingDeleteId !== null}>
+              Annuler
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDeleteApplication();
+              }}
+              disabled={pendingDeleteId !== null}
+              className="bg-italian-red text-white hover:bg-italian-red/90 focus-visible:ring-italian-red/40"
+            >
+              {pendingDeleteId !== null ? (
+                <>
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  Suppression…
+                </>
+              ) : (
+                <>
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Supprimer définitivement
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ─── Add application dialog ─────────────────────────────────────── */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
@@ -1423,9 +1537,16 @@ function buildPageRange(
 interface ApplicationRowProps {
   application: ApplicationListItem;
   onDetails: () => void;
+  onDelete?: () => void;
+  deletePending?: boolean;
 }
 
-function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
+function ApplicationTableRow({
+  application,
+  onDetails,
+  onDelete,
+  deletePending,
+}: ApplicationRowProps) {
   const meta = getStatusMeta(application.status);
   const candidate = application.candidate;
   const fullName =
@@ -1505,10 +1626,29 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
         </div>
       </TableCell>
       <TableCell className="text-right">
-        <Button size="sm" variant="outline" onClick={onDetails} title="Voir les détails de la candidature">
-          <Eye className="h-3.5 w-3.5" />
-          Détails
-        </Button>
+        <div className="flex items-center justify-end gap-1.5">
+          <Button size="sm" variant="outline" onClick={onDetails} title="Voir les détails de la candidature">
+            <Eye className="h-3.5 w-3.5" />
+            Détails
+          </Button>
+          {onDelete && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onDelete}
+              disabled={deletePending}
+              title="Supprimer cette candidature"
+              className="text-italian-red hover:bg-italian-red/5 hover:text-italian-red"
+            >
+              {deletePending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Supprimer
+            </Button>
+          )}
+        </div>
       </TableCell>
     </TableRow>
   );
@@ -1516,7 +1656,12 @@ function ApplicationTableRow({ application, onDetails }: ApplicationRowProps) {
 
 // ─── Mobile card ───────────────────────────────────────────────────────────
 
-function ApplicationCardMobile({ application, onDetails }: ApplicationRowProps) {
+function ApplicationCardMobile({
+  application,
+  onDetails,
+  onDelete,
+  deletePending,
+}: ApplicationRowProps) {
   const meta = getStatusMeta(application.status);
   const candidate = application.candidate;
   const fullName =
@@ -1582,10 +1727,28 @@ function ApplicationCardMobile({ application, onDetails }: ApplicationRowProps) 
         </div>
 
         <Separator />
-        <Button size="sm" variant="outline" className="w-full" onClick={onDetails}>
-          <Eye className="mr-1.5 h-3.5 w-3.5" />
-          Voir détails
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="flex-1" onClick={onDetails}>
+            <Eye className="mr-1.5 h-3.5 w-3.5" />
+            Voir détails
+          </Button>
+          {onDelete && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onDelete}
+              disabled={deletePending}
+              className="flex-1 text-italian-red hover:bg-italian-red/5 hover:text-italian-red"
+            >
+              {deletePending ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Supprimer
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
