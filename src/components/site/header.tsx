@@ -36,7 +36,7 @@ interface NavItem {
 
 const mainNav: NavItem[] = [
   { label: "Travailler en Italie", route: "work-in-italy", icon: Plane, description: "Tout savoir sur l'emploi et la mobilité en Italie." },
-  { label: "Plus COORIZON", route: "plus-coorizon", icon: Sparkles, description: "Ressources, apprentissage, Soft Skills, conseil et démarches." },
+  { label: "Espace horizon", route: "plus-coorizon", icon: Sparkles, description: "Ressources, apprentissage, Soft Skills, conseil et démarches." },
   { label: "Comment ça marche", route: "how-it-works", icon: CircleHelp, description: "Le parcours candidat étape par étape." },
   { label: "À propos", route: "about", icon: Info, description: "La mission et l'équipe COORIZON." },
   { label: "FAQ", route: "faq", icon: CircleHelp, description: "Questions fréquentes." },
@@ -91,7 +91,7 @@ export function SiteHeader() {
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-brand" />
-                  Plus COORIZON
+                  Espace horizon
                 </span>
               </NavigationMenuLink>
             </NavigationMenuItem>

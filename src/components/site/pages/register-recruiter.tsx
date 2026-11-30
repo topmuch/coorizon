@@ -146,7 +146,7 @@ export function RegisterRecruiterPage() {
   return (
     <AuthLayout
       title="Inscription entreprise"
-      subtitle="Publiez vos offres et recrutez des talents africains qualifiés."
+      subtitle="Publiez vos offres et recrutez des talents sénégalais qualifiés."
     >
       <form onSubmit={onSubmit} className="space-y-5">
         {error && (

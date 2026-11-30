@@ -35,7 +35,7 @@ export function SiteFooter() {
           <div className="lg:col-span-4">
             <Logo variant="light" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
-              COORIZON est une plateforme de recrutement international, de formation en langue italienne et
+              COORIZON est une plateforme de formation en langue italienne et
               d'accompagnement à l'immigration professionnelle vers l'Italie, dédiée aux talents du Sénégal.
             </p>
             <div className="mt-5 flex items-center gap-3">

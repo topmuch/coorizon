@@ -181,7 +181,7 @@ export function WorkInItalyPage() {
         <SectionHeading
           eyebrow="Le contexte"
           title="Pourquoi l'Italie ?"
-          description="Une destination de choix pour les talents africains : un marché du travail actif, des secteurs qui recrutent en continu et un cadre de vie méditerranéen."
+          description="Une destination de choix pour les talents sénégalais : un marché du travail actif, des secteurs qui recrutent en continu et un cadre de vie méditerranéen."
         />
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {whyItalyFeatures.map((feature) => (

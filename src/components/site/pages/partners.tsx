@@ -70,7 +70,7 @@ export function PartnersPage() {
       <PageHeader
         eyebrow="Entreprises"
         title="Nos entreprises partenaires"
-        description="Des entreprises italiennes vérifiées et validées par l'administration COORIZON, qui recrutent régulièrement des talents africains pour des postes durables en Italie."
+        description="Des entreprises italiennes vérifiées et validées par l'administration COORIZON, qui recrutent régulièrement des talents sénégalais pour des postes durables en Italie."
       >
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
@@ -263,7 +263,7 @@ export function PartnersPage() {
               Votre entreprise recrute en Italie ?
             </h2>
             <p className="mt-4 text-base leading-relaxed text-slate-100 text-balance sm:text-lg">
-              Rejoignez les entreprises partenaires de COORIZON et accédez à des talents africains
+              Rejoignez les entreprises partenaires de COORIZON et accédez à des talents sénégalais
               formés, vérifiés et accompagnés dans leur mobilité professionnelle.
             </p>
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">

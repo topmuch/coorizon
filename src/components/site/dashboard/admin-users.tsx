@@ -279,14 +279,6 @@ const NONE_VALUE = "__none__";
 
 const COUNTRIES = [
   "Sénégal",
-  "Côte d'Ivoire",
-  "Mali",
-  "Guinée",
-  "Burkina Faso",
-  "Bénin",
-  "Togo",
-  "Cameroun",
-  "Autre",
 ];
 
 const ITALIAN_LEVELS_LIST = ["Aucun", "A1", "A2", "B1", "B2", "C1", "C2"];

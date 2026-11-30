@@ -273,11 +273,11 @@ export function PlusCoorizonSection() {
       <div className="absolute inset-0 bg-gradient-to-br from-navy via-navy to-emerald-900" aria-hidden="true" />
       <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-2 text-lg font-semibold text-white backdrop-blur sm:text-2xl">
-            <Sparkles className="h-5 w-5 text-gold" />
+          <span className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/10 px-8 py-3 text-2xl font-bold text-white backdrop-blur sm:px-10 sm:py-4 sm:text-4xl lg:text-5xl">
+            <Sparkles className="h-6 w-6 text-gold sm:h-8 sm:w-8" />
             Bien plus qu'un recrutement
           </span>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white text-balance sm:text-4xl">
+          <h2 className="mt-5 text-xl font-extrabold tracking-tight text-white text-balance sm:text-3xl">
             COORIZON est un accompagnement global
           </h2>
           <p className="mt-4 text-base leading-relaxed text-slate-200 text-balance sm:text-lg">
@@ -316,7 +316,7 @@ export function PartnersSection() {
       <SectionHeading
         eyebrow="Ils recrutent avec COORIZON"
         title="Nos entreprises partenaires"
-        description="Des entreprises italiennes vérifiées et validées par notre administration, qui recrutent régulièrement des talents africains."
+        description="Des entreprises italiennes vérifiées et validées par notre administration, qui recrutent régulièrement des talents sénégalais."
       />
       <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {partners.map((p) => (

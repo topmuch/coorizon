@@ -31,7 +31,7 @@ const values = [
 ];
 
 const audiences = [
-  { icon: Briefcase, title: "Candidats africains", desc: "Talents du Sénégal et d'Afrique de l'Ouest cherchant un emploi qualifié en Italie." },
+  { icon: Briefcase, title: "Candidats sénégalais", desc: "Talents du Sénégal cherchant un emploi qualifié en Italie." },
   { icon: Building2, title: "Entreprises italiennes", desc: "Entreprises vérifiées cherchant des profils motivés et formés." },
   { icon: Users, title: "Agences & partenaires", desc: "Structures locales qui identifient et préparent les candidats." },
   { icon: GraduationCap, title: "Formateurs en italien", desc: "Enseignants qui conçoivent et animent les parcours linguistiques." },
@@ -59,7 +59,7 @@ export function AboutPage() {
       <PageHeader
         eyebrow="À propos"
         title="La plateforme de la mobilité professionnelle vers l'Italie"
-        description="COORIZON connecte les talents d'Afrique de l'Ouest aux entreprises italiennes qui recrutent, en combinant formation en langue italienne, recrutement international et accompagnement complet à l'immigration professionnelle."
+        description="COORIZON connecte les talents du Sénégal aux entreprises italiennes qui recrutent, en combinant formation en langue italienne et accompagnement complet à l'immigration professionnelle."
       />
 
       {/* Notre mission */}
@@ -72,13 +72,12 @@ export function AboutPage() {
               title="Rendre la mobilité professionnelle accessible et encadrée"
             />
             <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-              COORIZON a pour mission de structurer et sécuriser le parcours des talents africains
-              vers l'Italie. Nous opérons à la croisée de trois métiers : le recrutement
-              international, la formation en langue italienne et l'accompagnement à l'immigration
-              professionnelle.
+              COORIZON a pour mission de structurer et sécuriser le parcours des talents sénégalais
+              vers l'Italie. Nous opérons à la croisée de trois métiers : la formation en langue
+              italienne et l'accompagnement à l'immigration professionnelle.
             </p>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Notre marché cible est le Sénégal et l'Afrique de l'Ouest, une région riche en talents
+              Notre marché cible est le Sénégal, un pays riche en talents
               qualifiés et motivés. Nous les mettons en relation avec des entreprises italiennes
               vérifiées qui recrutent dans les secteurs porteurs : hôtellerie, santé, BTP,
               agriculture, industrie, logistique et tech.

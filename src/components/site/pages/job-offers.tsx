@@ -108,7 +108,7 @@ export function JobOffersPage() {
       <PageHeader
         eyebrow="Offres d'emploi"
         title="Trouvez votre poste en Italie"
-        description="Plus de 600 offres actives publiées par nos entreprises partenaires italiennes — du secteur agricole à l'hôtellerie, en passant par la santé, le BTP et la logistique. Recrutement ouvert aux talents africains."
+        description="Plus de 600 offres actives publiées par nos entreprises partenaires italiennes — du secteur agricole à l'hôtellerie, en passant par la santé, le BTP et la logistique. Recrutement ouvert aux talents sénégalais."
       />
 
       {/* Search & filter bar */}

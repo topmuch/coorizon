@@ -117,9 +117,9 @@ export const DEFAULT_SEO: SeoConfig = {
   metaTitle:
     "COORIZON — Recrutement international, formation en italien & accompagnement",
   metaDescription:
-    "COORIZON vous accompagne dans votre projet professionnel en Italie : formation linguistique en italien, recrutement international et accompagnement personnalisé. Candidats, entreprises et partenaires d'Afrique de l'Ouest.",
+    "COORIZON vous accompagne dans votre projet professionnel en Italie : formation linguistique en italien et accompagnement personnalisé. Candidats, entreprises et partenaires au Sénégal.",
   metaKeywords:
-    "COORIZON, recrutement international, travail en Italie, formation italien, immigration Italie, emploi Italie, Sénégal, Afrique de l'Ouest",
+    "COORIZON, recrutement international, travail en Italie, formation italien, immigration Italie, emploi Italie, Sénégal",
   ogTitle: "COORIZON — Votre avenir professionnel commence ici",
   ogDescription:
     "Recrutement international, formation en italien et accompagnement à l'immigration vers l'Italie.",

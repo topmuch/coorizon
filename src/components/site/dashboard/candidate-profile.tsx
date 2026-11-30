@@ -54,14 +54,6 @@ import {
 
 const COUNTRIES = [
   "Sénégal",
-  "Côte d'Ivoire",
-  "Mali",
-  "Guinée",
-  "Burkina Faso",
-  "Bénin",
-  "Togo",
-  "Cameroun",
-  "Autre",
 ];
 
 const SECTORS = [

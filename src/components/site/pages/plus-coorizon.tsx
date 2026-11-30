@@ -270,7 +270,7 @@ export function PlusCoorizonPage() {
     <>
       <PageHeader
         eyebrow="Accompagnement global"
-        title="Plus COORIZON"
+        title="Espace horizon"
         description="Ressources, espaces d'apprentissage, Soft Skills Center, conseil et orientation, démarches administratives : un accompagnement complet au-delà du recrutement, pour réussir chaque étape de votre projet en Italie."
       >
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -385,7 +385,7 @@ export function PlusCoorizonPage() {
       </SectionShell>
 
       {/* CTA final */}
-      <section className="relative overflow-hidden bg-brand" aria-label="Inscription Plus COORIZON">
+      <section className="relative overflow-hidden bg-brand" aria-label="Inscription Espace horizon">
         <div className="absolute inset-0 bg-grid opacity-20" aria-hidden="true" />
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <div className="mx-auto max-w-3xl text-center">
