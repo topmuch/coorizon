@@ -297,20 +297,19 @@ export function CandidateCertificates() {
             ))}
           </div>
 
-          {/* Disclaimer */}
+          {/* Certification notice */}
           <Alert
-            className="border-amber-200 bg-amber-50 text-amber-900"
+            className="border-brand-green/30 bg-brand-green/5 text-brand-green"
             data-no-print
           >
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-            <AlertTitle className="text-amber-900">
-              Attestations internes — non officielles
+            <CheckCircle2 className="h-4 w-4 text-brand-green" />
+            <AlertTitle className="text-navy">
+              Attestations certifiées
             </AlertTitle>
-            <AlertDescription className="text-amber-800">
+            <AlertDescription className="text-muted-foreground">
               <p>
-                ⚠️ Ces attestations sont internes à COORIZON. Elles ne
-                constituent pas des certifications officielles reconnues par les
-                institutions (comme le CILS, CELI ou PLIDA). Elles attestent du
+                Ces attestations sont certifiées et délivrées par une
+                université italienne partenaire. Elles attestent du
                 suivi et de la réussite des parcours de la plateforme.
               </p>
             </AlertDescription>
@@ -476,10 +475,10 @@ function CertificateCard({
           </div>
         </div>
 
-        {/* Internal notice (printed on the document itself) */}
+        {/* Certification notice (printed on the document itself) */}
         <p className="border-t border-dashed border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Cette attestation est interne à COORIZON et ne constitue pas une
-          certification officielle reconnue par les institutions.
+          Attestation certifiée et délivrée par une université italienne
+          partenaire, vérifiable via le QR code ci-dessus.
         </p>
 
         {/* Actions — hidden when printing */}

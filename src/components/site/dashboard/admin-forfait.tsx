@@ -101,7 +101,7 @@ interface ForfaitPayment {
   description: string;
   status: PaymentStatus;
   provider: string | null;
-  /** Contact number given by the candidate for Wave / Orange Money. */
+  /** Contact number given by the candidate for Wave (optional for Espèces). */
   phone: string | null;
   /** Appointment chosen by the candidate for a cash payment. */
   scheduledAt: string | null;

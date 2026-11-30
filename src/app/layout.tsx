@@ -20,14 +20,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "COORIZON — Recrutement international, formation en italien & accompagnement",
+  title: "COORIZON — Formation en italien & accompagnement vers l'Italie",
   description:
     "COORIZON vous accompagne dans votre projet professionnel en Italie : formation linguistique en italien et accompagnement personnalisé. Candidats, entreprises et partenaires au Sénégal.",
   keywords: [
     "COORIZON",
-    "recrutement international",
     "travail en Italie",
     "formation italien",
+    "formation italienne Dakar",
     "immigration Italie",
     "emploi Italie",
     "Sénégal",

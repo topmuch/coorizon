@@ -312,7 +312,7 @@ export function emailWrap(title: string, lines: string[]): string {
     ...lines,
     "",
     "— L'équipe COORIZON",
-    "Plateforme de recrutement international, formation en italien & accompagnement à l'immigration.",
+    "Formation en italien & accompagnement à l'immigration professionnelle vers l'Italie.",
   ].join("\n");
 }
 

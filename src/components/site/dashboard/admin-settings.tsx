@@ -1066,7 +1066,7 @@ function SeoSettingsCard() {
               <Textarea
                 id="seo-keywords"
                 rows={2}
-                placeholder="COORIZON, recrutement international, travail en Italie, formation italien…"
+                placeholder="COORIZON, formation en italien, travail en Italie, immigration Italie…"
                 value={form.metaKeywords}
                 onChange={(e) => setForm({ ...form, metaKeywords: e.target.value })}
               />

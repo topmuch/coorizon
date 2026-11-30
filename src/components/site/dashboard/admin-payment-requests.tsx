@@ -94,7 +94,7 @@ function formatDateTimeFr(iso: string | null): string {
 
 /**
  * "Demandes de paiement" section of the Paiements tab: every pending
- * inscription payment request (candidate + chosen Wave / Orange Money method
+ * inscription payment request (candidate + chosen Wave / Espèces method
  * + contact number), with quick actions "Marquer comme payée" and
  * "Contacter le candidat".
  */

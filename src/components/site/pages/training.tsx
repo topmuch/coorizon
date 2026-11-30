@@ -11,8 +11,6 @@ import {
   Info,
   ArrowRight,
   CheckCircle2,
-  Clock,
-  Layers,
   ListVideo,
 } from "lucide-react";
 
@@ -68,7 +66,7 @@ const FEATURES: Feature[] = [
     icon: Award,
     title: "Examens & attestations",
     description:
-      "À la fin de chaque niveau, passez un examen final et recevez une attestation interne de réussite avec QR code de vérification.",
+      "À la fin de chaque niveau, passez un examen final et recevez une attestation certifiée de réussite avec QR code de vérification.",
     color: "bg-italian-red/10 text-italian-red",
   },
 ];
@@ -91,7 +89,7 @@ export function TrainingPage() {
       <PageHeader
         eyebrow="Formation en italien"
         title="Maîtrisez l'italien, niveau par niveau"
-        description="Du niveau A1 au niveau C2, COORIZON vous propose des parcours e-learning structurés : vidéos, documents PDF, exercices chronométrés, examens finaux et attestations internes pour accompagner votre projet de mobilité professionnelle en Italie."
+        description="Du niveau A1 au niveau C2, COORIZON vous propose des parcours e-learning structurés : vidéos, documents PDF, exercices chronométrés, examens finaux et attestations certifiées pour accompagner votre projet de mobilité professionnelle en Italie."
       />
 
       {/* CECRL levels strip */}
@@ -176,9 +174,9 @@ export function TrainingPage() {
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold text-navy sm:text-2xl">
-                    Attestations internes de réussite
+                    Attestations certifiées de réussite
                   </h2>
-                  <Badge className="bg-brand/10 text-brand">Interne COORIZON</Badge>
+                  <Badge className="bg-brand/10 text-brand">Université partenaire italienne</Badge>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
                   À l'issue de chaque niveau, un examen final évalue vos compétences. En cas de réussite,
@@ -198,10 +196,8 @@ export function TrainingPage() {
                   <Info className="mt-0.5 h-5 w-5 shrink-0 text-italian-red" />
                   <p className="text-sm leading-relaxed text-ink">
                     <span className="font-semibold text-italian-red">Important — </span>
-                    ces attestations sont <strong>internes à la plateforme COORIZON</strong> et attestent
-                    du suivi et de la réussite à nos parcours. Elles <strong>ne constituent pas</strong> des
-                    certifications officielles reconnues par les institutions italiennes ou européennes
-                    (CELI, CILS, PLIDA, etc.) et ne peuvent être présentées comme telles.
+                    ces attestations sont <strong>certifiées et délivrées par une université italienne</strong> et attestent
+                    du suivi et de la réussite à nos parcours.
                   </p>
                 </div>
               </div>
@@ -267,22 +263,9 @@ function CourseCard({ course, onEnroll }: { course: Course; onEnroll: () => void
           {course.description}
         </p>
 
-        <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-2 text-center">
-            <Clock className="h-4 w-4 text-brand" />
-            <span className="font-semibold text-navy">{course.duration}</span>
-            <span className="text-muted-foreground">Durée</span>
-          </div>
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-2 text-center">
-            <Layers className="h-4 w-4 text-brand-green" />
-            <span className="font-semibold text-navy">{course.modules}</span>
-            <span className="text-muted-foreground">Modules</span>
-          </div>
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-2 text-center">
-            <ListVideo className="h-4 w-4 text-italian-red" />
-            <span className="font-semibold text-navy">{course.lessons}</span>
-            <span className="text-muted-foreground">Leçons</span>
-          </div>
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+          <ListVideo className="h-4 w-4 text-italian-red" />
+          <span className="font-semibold text-navy">{course.lessons} leçons</span>
         </div>
       </CardContent>
       <CardFooter className="border-t bg-surface/50 px-5 py-3">

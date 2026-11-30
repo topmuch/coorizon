@@ -13,8 +13,8 @@ import { getPlatformSettings } from "@/lib/platform-settings";
  * POST /api/candidate/forfait
  *
  * Candidate requests to pay the inscription (formation forfait). Body:
- *   { method: "wave" | "orange-money" | "cash",
- *     phone?: string,                // REQUIRED for wave / orange-money
+ *   { method: "wave" | "cash",
+ *     phone?: string,                // REQUIRED for wave
  *     scheduledAt?: string }         // REQUIRED for cash (ISO date + time)
  *
  * Creates a Pending payment linked to the forfait service with the chosen
@@ -40,25 +40,16 @@ export async function POST(req: NextRequest) {
 
     // ─── Validate the payment method ──────────────────────────────────────
     const methodRaw = typeof body?.method === "string" ? body.method.toLowerCase() : "";
-    if (
-      methodRaw !== "wave" &&
-      methodRaw !== "orange-money" &&
-      methodRaw !== "cash"
-    ) {
+    if (methodRaw !== "wave" && methodRaw !== "cash") {
       return Response.json(
-        { error: "Veuillez choisir un moyen de paiement (Wave, Orange Money ou espèces)." },
+        { error: "Veuillez choisir un moyen de paiement (Wave ou espèces)." },
         { status: 400 }
       );
     }
-    const method: "wave" | "orange-money" | "cash" = methodRaw;
-    const methodLabel =
-      method === "wave"
-        ? "Wave"
-        : method === "orange-money"
-          ? "Orange Money"
-          : "espèces";
+    const method: "wave" | "cash" = methodRaw;
+    const methodLabel = method === "wave" ? "Wave" : "espèces";
 
-    // ─── Validate the phone number (MANDATORY for Wave / Orange Money) ────
+    // ─── Validate the phone number (MANDATORY for Wave) ──────────────
     let phone: string | null = null;
     if (typeof body?.phone === "string" && body.phone.trim().length > 0) {
       const cleaned = body.phone.trim().replace(/\s+/g, " ");
@@ -74,10 +65,7 @@ export async function POST(req: NextRequest) {
     if (method !== "cash" && !phone) {
       return Response.json(
         {
-          error:
-            method === "wave"
-              ? "Votre numéro Wave est obligatoire pour transmettre la demande."
-              : "Votre numéro Orange Money est obligatoire pour transmettre la demande.",
+          error: "Votre numéro Wave est obligatoire pour transmettre la demande.",
         },
         { status: 400 }
       );

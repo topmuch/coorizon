@@ -188,7 +188,7 @@ export function MentionsLegalesPage() {
           <LegalSection icon={Building2} title="Éditeur du site">
             <p>
               Le présent site est édité et exploité par <strong>COORIZON</strong>, plateforme de
-              recrutement international, de formation en langue italienne et d&apos;accompagnement à
+              formation en langue italienne et d&apos;accompagnement à
               l&apos;immigration professionnelle vers l&apos;Italie.
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -243,7 +243,7 @@ export function MentionsLegalesPage() {
                 "COORIZON met en œuvre des moyens raisonnables pour garantir l'exactitude des informations publiées ; elle ne peut toutefois garantir l'absence d'erreurs, d'omissions ou d'interruptions temporaires du service.",
                 "Les offres d'emploi sont publiées par des entreprises partenaires préalablement vérifiées ; les décisions de recrutement relèvent exclusivement de ces entreprises.",
                 "Les décisions administratives (visas, titres de séjour, autorisations de travail) relèvent des autorités compétentes italiennes et sénégalaises : aucune n'est garantie par COORIZON.",
-                "Les attestations de formation délivrées sont internes à COORIZON et ne constituent pas des certifications officielles ou universitaires.",
+                "Les attestations de formation sont certifiées et délivrées par une université italienne partenaire.",
               ]}
             />
             <LegalHighlight tone="warning" title="Avertissement important">
@@ -432,8 +432,8 @@ export function ConditionsGeneralesPage() {
             <p>
               Les présentes conditions générales encadrent l&apos;accès et l&apos;utilisation de la
               plateforme COORIZON, qui propose trois familles de services : le recrutement
-              international (mise en relation candidats/entreprises), la formation en langue
-              italienne (cours, examens, attestations internes) et l&apos;accompagnement à
+              (mise en relation candidats/entreprises), la formation en langue
+              italienne (cours, examens, attestations certifiées) et l&apos;accompagnement à
               l&apos;immigration professionnelle vers l&apos;Italie.
             </p>
             <p>
@@ -460,7 +460,7 @@ export function ConditionsGeneralesPage() {
               items={[
                 "L'accès complet de l'espace candidat est conditionné au paiement du forfait de formation affiché sur la plateforme (montant et devise indiqués dans l'onglet « Forfait »).",
                 "Le paiement est unique et soumis à validation par l'administration COORIZON ; l'accès est ouvert après cette validation, sans délai injustifié.",
-                "Le forfait couvre l'accès aux formations en italien, aux examens internes, à la médiathèque de formation, aux offres d'emploi publiées et aux outils de candidature, pour la durée indiquée (« Accès permanent » par défaut).",
+                "Le forfait couvre l'accès aux formations en italien, aux examens, à la médiathèque de formation, aux offres d'emploi publiées et aux outils de candidature, pour la durée indiquée (« Accès permanent » par défaut).",
                 "Sauf disposition légale contraire, le forfait n'est ni remboursable après validation de l'accès, ni transférable à un tiers.",
                 "Toute prestation complémentaire éventuelle fait l'objet d'une information préalable claire avant paiement.",
               ]}
@@ -484,8 +484,8 @@ export function ConditionsGeneralesPage() {
           <LegalSection icon={FileText} title="5. Formation et attestations">
             <LegalList
               items={[
-                "Les cours, examens et attestations relèvent de la formation interne COORIZON (niveaux A1 à C2).",
-                "Les attestations délivrées attestent du suivi et des résultats internes : elles ne constituent ni un diplôme universitaire, ni une certification officielle de langue (CELI, CILS, PLIDA).",
+                "Les cours et examens relèvent de la formation COORIZON (niveaux A1 à C2) ; les attestations sont certifiées et délivrées par une université italienne partenaire.",
+                "Les attestations délivrées attestent du suivi et de la réussite aux parcours de formation.",
                 "La présentation régulière aux évaluations et le respect du règlement des cours conditionnent la délivrance des attestations.",
               ]}
             />

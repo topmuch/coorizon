@@ -42,7 +42,7 @@ const recruiterSteps: RecruiterStep[] = [
   {
     title: "Réception des candidatures",
     description:
-      "Recevez les candidatures des profils formés et consultez leurs CV et attestations internes.",
+      "Recevez les candidatures des profils formés et consultez leurs CV et attestations certifiées.",
   },
   {
     title: "Présélection & entretien",
@@ -79,7 +79,7 @@ const trainerFeatures: TrainerFeature[] = [
     icon: CheckCircle2,
     title: "Correction & examens",
     description:
-      "Corrigez les copies, animez les examens en ligne et délivrez les attestations internes.",
+      "Corrigez les copies, animez les examens en ligne et délivrez les attestations certifiées.",
   },
   {
     icon: Users,
@@ -174,7 +174,7 @@ export function HowItWorksPage() {
             />
             <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
               De l'inscription de votre entreprise à la signature du contrat, COORIZON structure votre
-              processus de recrutement international pour gagner en efficacité et en sérénité.
+              processus de recrutement pour gagner en efficacité et en sérénité.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button onClick={() => navigate("register-recruiter")}>

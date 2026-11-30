@@ -571,7 +571,7 @@ export function AdminPayments() {
 
         {/* ─── Payments tab ─────────────────────────────────────── */}
         <TabsContent value="payments" className="mt-6 space-y-6">
-          {/* Pending inscription payment requests (Wave / Orange Money) */}
+          {/* Pending inscription payment requests (Wave / Espèces) */}
           <AdminPaymentRequests onChanged={() => void fetchPayments()} />
 
           {/* Stats row */}

@@ -382,7 +382,7 @@ export function CandidateOverview() {
 
   return (
     <div className="space-y-6">
-      {/* Inscription payment banner (welcome → Wave / Orange Money request) */}
+      {/* Inscription payment banner (welcome → Wave / Espèces request) */}
       <InscriptionPaymentBanner />
 
       {/* Welcome header */}

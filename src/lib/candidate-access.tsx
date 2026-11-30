@@ -23,9 +23,9 @@ export interface CandidateAccessState {
     createdAt: string;
     amount: number;
     currency: string;
-    /** Chosen payment method: "wave" | "orange-money" | "cash" (null for legacy requests). */
+    /** Chosen payment method: "wave" | "cash" for new requests ("orange-money" only on legacy records). */
     provider: string | null;
-    /** Contact number given for Wave / Orange Money. */
+    /** Contact number given for Wave (optional for cash). */
     phone: string | null;
     /** Appointment chosen by the candidate for a cash payment. */
     scheduledAt: string | null;
@@ -39,8 +39,9 @@ export interface CandidateAccessState {
 
 /** Optional payload sent with the payment request (chosen method + contact). */
 export interface BuyForfaitInput {
+  /** "orange-money" is kept in the union for legacy records only — it is no longer offered nor accepted. */
   method: "wave" | "orange-money" | "cash";
-  /** REQUIRED for wave / orange-money; optional for cash. */
+  /** REQUIRED for wave; optional for cash. */
   phone?: string;
   /** REQUIRED for cash (ISO date + time of the requested appointment). */
   scheduledAt?: string;

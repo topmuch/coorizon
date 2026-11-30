@@ -555,7 +555,7 @@ export function PaymentMethodDialog({
 
 /**
  * Inscription payment banner shown at the top of the candidate dashboard:
- *  - welcome banner + "Commencer" (opens the Wave / Orange Money / cash
+ *  - welcome banner + "Commencer" (opens the Wave / cash
  *    dialog) while no request has been sent and the forfait is not paid;
  *  - "En cours de validation" banner with "Modifier mon moyen de paiement"
  *    while a request is pending;
@@ -589,15 +589,15 @@ export function InscriptionPaymentBanner() {
 
   // Single dialog instance for both banner states, so it never remounts when
   // the banner switches from "welcome" to "pending" after a successful submit.
+  // Orange Money is no longer offered: a legacy "orange-money" pending
+  // request forces a fresh method choice (initialMethod = null).
   const initialMethod =
     pending &&
-    (pending.provider === "wave" ||
-      pending.provider === "orange-money" ||
-      pending.provider === "cash")
+    (pending.provider === "wave" || pending.provider === "cash")
       ? (pending.provider as PaymentMethod)
       : null;
 
-  /** Pending cash appointment (or null for Wave / Orange Money requests). */
+  /** Pending cash appointment (or null for Wave requests). */
   const pendingAppointment = pending?.scheduledAt
     ? new Date(pending.scheduledAt)
     : null;

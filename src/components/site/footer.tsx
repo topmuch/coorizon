@@ -143,8 +143,8 @@ export function SiteFooter() {
         <p className="mt-4 text-[11px] leading-relaxed text-white">
           COORIZON est une plateforme d'accompagnement. Aucune offre d'emploi, attestation ou visa n'est garanti.
           Les décisions de recrutement relèvent des entreprises ; les décisions administratives relèvent des
-          autorités compétentes. Les attestations de formation sont internes et ne constituent pas des
-          certifications officielles.
+          autorités compétentes. Les attestations de formation sont certifiées et délivrées par
+          une université italienne partenaire.
         </p>
       </div>
     </footer>

@@ -40,7 +40,7 @@ const audiences = [
 
 const pillars = [
   { icon: Briefcase, title: "Recrutement", desc: "Offres vérifiées et profils validés." },
-  { icon: GraduationCap, title: "Formation", desc: "Italien A1 à C2, examens internes." },
+  { icon: GraduationCap, title: "Formation", desc: "Italien A1 à C2, examens & attestations certifiées." },
   { icon: Plane, title: "Immigration", desc: "Dossiers suivis par des agents dédiés." },
 ];
 
@@ -184,8 +184,8 @@ export function AboutPage() {
                   COORIZON est une plateforme d'accompagnement. Aucune offre d'emploi, attestation
                   ou visa n'est garanti. Les décisions de recrutement relèvent des entreprises
                   partenaires ; les décisions administratives relèvent des autorités consulaires et
-                  gouvernementales italiennes. Les attestations de formation générées par la
-                  plateforme sont internes et ne constituent pas des certifications officielles.
+                  gouvernementales italiennes. Les attestations de formation sont certifiées et
+                  délivrées par une université italienne partenaire.
                 </p>
               </div>
               <div className="lg:w-80 lg:shrink-0">

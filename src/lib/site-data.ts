@@ -422,7 +422,7 @@ export const faqItems: FaqItem[] = [
     category: "Formation",
     question: "Quel niveau d'italien est requis pour travailler en Italie ?",
     answer:
-      "La plupart des offres demandent un niveau A2 minimum, souvent B1 pour les postes en contact avec le public. COORIZON propose des parcours du niveau A1 au niveau C2, avec examens et attestations internes.",
+      "La plupart des offres demandent un niveau A2 minimum, souvent B1 pour les postes en contact avec le public. COORIZON propose des parcours du niveau A1 au niveau C2, avec examens et attestations certifiées.",
   },
   {
     category: "Formation",
@@ -457,7 +457,7 @@ export const faqItems: FaqItem[] = [
 ];
 
 export const stats = [
-  { label: "Candidats accompagnés", value: "3 200+", icon: Briefcase },
+  { label: "Candidats accompagnés", value: "1200", icon: Briefcase },
   { label: "Entreprises partenaires", value: "180+", icon: Building2 },
   { label: "Offres d'emploi actives", value: "610+", icon: HeartPulse },
   { label: "Taux de réussite formation", value: "94%", icon: Cpu },
