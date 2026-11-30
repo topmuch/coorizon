@@ -195,8 +195,8 @@ export function AdminPaymentRequests({ onChanged }: { onChanged?: () => void }) 
                 ) : null}
               </h2>
               <p className="text-sm text-muted-foreground">
-                Candidats inscrits souhaitant payer leur inscription par Wave,
-                Orange Money ou en espèces.
+                Candidats inscrits souhaitant payer leur inscription par Wave
+                ou en espèces.
               </p>
             </div>
           </div>

@@ -513,7 +513,7 @@ export function AdminPayments() {
       }
       toast({
         title: "Paiement supprimé",
-        description: `Le paiement de ${fullName(deleteTarget)} (${formatEuro(
+        description: `Le paiement de ${fullName(deleteTarget.user)} (${formatEuro(
           deleteTarget.amount,
           deleteTarget.currency
         )}) a été supprimé définitivement.`,
@@ -1295,7 +1295,7 @@ export function AdminPayments() {
                   Vous êtes sur le point de supprimer définitivement le
                   paiement de{" "}
                   <span className="font-semibold text-ink">
-                    {fullName(deleteTarget)}
+                    {fullName(deleteTarget.user)}
                   </span>{" "}
                   — {deleteTarget.description} (
                   {formatEuro(deleteTarget.amount, deleteTarget.currency)}).

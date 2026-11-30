@@ -172,6 +172,52 @@ function CandidateDashboard() {
   return <CandidateShell section={section}>{renderSection()}</CandidateShell>;
 }
 
+/**
+ * Remounts the wrapped back-office section when the user comes back to the
+ * tab after being away for a while. Keeps admin data always fresh ("temps
+ * réel") for every admin account without disturbing work in progress:
+ *  - no remount while a dialog is open (would discard unsaved input);
+ *  - only after 15+ seconds of absence (quick app switches are ignored);
+ *  - the data of every section is fetched on mount, so a remount = refetch.
+ */
+function AutoRefreshSection({ children }: { children: React.ReactNode }) {
+  const [nonce, setNonce] = React.useState(0);
+  const awayAtRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    const REFRESH_AFTER_MS = 15000;
+    const refresh = () => {
+      const awayAt = awayAtRef.current;
+      awayAtRef.current = null;
+      if (!awayAt || Date.now() - awayAt < REFRESH_AFTER_MS) return;
+      // Never discard unsaved input: skip the refresh while a dialog is open.
+      if (document.querySelector('[role="dialog"]')) return;
+      setNonce((n) => n + 1);
+    };
+    const markAway = () => {
+      if (awayAtRef.current === null) awayAtRef.current = Date.now();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") markAway();
+      else refresh();
+    };
+    window.addEventListener("blur", markAway);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("blur", markAway);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return (
+    <div key={nonce} className="contents">
+      {children}
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { params, navigate } = useSiteRouter();
   const { user, loading } = useSession();
@@ -307,7 +353,9 @@ export function DashboardPage() {
     };
 
     return (
-      <AdminShell section={validSection}>{renderSection()}</AdminShell>
+      <AdminShell section={validSection}>
+        <AutoRefreshSection>{renderSection()}</AutoRefreshSection>
+      </AdminShell>
     );
   }
 
