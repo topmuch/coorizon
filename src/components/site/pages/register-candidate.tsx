@@ -19,6 +19,7 @@ import {
   Home,
   Plane,
   Loader2,
+  CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,8 @@ export function RegisterCandidatePage() {
     email: "",
     phone: "",
     password: "",
+    dateOfBirth: "",
+    placeOfBirth: "",
     nationality: "Sénégal",
     residence: "Sénégal",
     profession: "",
@@ -85,6 +88,8 @@ export function RegisterCandidatePage() {
       [form.email, "adresse email"],
       [form.phone, "téléphone"],
       [form.password, "mot de passe"],
+      [form.dateOfBirth, "date de naissance"],
+      [form.placeOfBirth, "lieu de naissance"],
       [form.profession, "profession"],
       [form.educationLevel, "niveau d'études"],
       [form.department, "centre de formation (département)"],
@@ -117,6 +122,8 @@ export function RegisterCandidatePage() {
           email: form.email,
           password: form.password,
           phone: form.phone,
+          dateOfBirth: form.dateOfBirth,
+          placeOfBirth: form.placeOfBirth,
           nationality: form.nationality,
           residenceCountry: form.residence,
           profession: form.profession,
@@ -200,7 +207,29 @@ export function RegisterCandidatePage() {
           </Field>
         </section>
 
-        {/* ─── Section 2 : Profil professionnel ───────────────────────── */}
+        {/* ─── Section 2 : Naissance ─────────────────────────────────────── */}
+        <section className="space-y-4">
+          <SectionTitle icon={CalendarDays} title="Naissance" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Date de naissance" icon={CalendarDays}>
+              <Input
+                type="date"
+                value={form.dateOfBirth}
+                onChange={(e) => set("dateOfBirth", e.target.value)}
+                max={new Date().toISOString().slice(0, 10)}
+              />
+            </Field>
+            <Field label="Lieu de naissance" icon={MapPin}>
+              <Input
+                value={form.placeOfBirth}
+                onChange={(e) => set("placeOfBirth", e.target.value)}
+                placeholder="Ex. Thiès"
+              />
+            </Field>
+          </div>
+        </section>
+
+        {/* ─── Section 3 : Profil professionnel ───────────────────────── */}
         <section className="space-y-4">
           <SectionTitle icon={Briefcase} title="Profil professionnel" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -242,7 +271,7 @@ export function RegisterCandidatePage() {
           </Field>
         </section>
 
-        {/* ─── Section 3 : Localisation ───────────────────────────────── */}
+        {/* ─── Section 4 : Localisation ───────────────────────────────── */}
         <section className="space-y-4">
           <SectionTitle icon={MapPin} title="Localisation" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -261,7 +290,7 @@ export function RegisterCandidatePage() {
           </div>
         </section>
 
-        {/* ─── Section 4 : Département & région italienne ─────────────── */}
+        {/* ─── Section 5 : Département & région italienne ─────────────── */}
         <section className="space-y-4">
           <SectionTitle icon={Home} title="Département & destination" />
           <Field label="Département (centre de formation)" icon={Home}>

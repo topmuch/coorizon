@@ -16,12 +16,12 @@ import { sendEmail, sendAdminAlert, emailWrap } from "@/lib/email";
  *
  * ALL rubriques of the registration form are MANDATORY (client + server
  * side enforcement): firstName, lastName, email, password, phone,
- * nationality, residenceCountry, profession, educationLevel,
- * department (centre de formation) and preferredItalianRegion.
+ * dateOfBirth, placeOfBirth, nationality, residenceCountry, profession,
+ * educationLevel, department (centre de formation) and preferredItalianRegion.
  * `city` is OPTIONAL (removed from the registration form).
  *
  * Body:
- *   firstName, lastName, email, password, phone,
+ *   firstName, lastName, email, password, phone, dateOfBirth, placeOfBirth,
  *   nationality, residenceCountry, city?, desiredJob?, sector?, italianLevel?,
  *   profession, educationLevel, department, preferredItalianRegion
  */
@@ -48,6 +48,27 @@ export async function POST(req: NextRequest) {
     const educationLevel = str(body.educationLevel);
     const department = str(body.department);
     const preferredItalianRegion = str(body.preferredItalianRegion);
+
+    // ─── Naissance (date + lieu) ────────────────────────────────────────────
+    const placeOfBirth = str(body.placeOfBirth);
+    const dobRaw = typeof body.dateOfBirth === "string" ? body.dateOfBirth.trim() : "";
+    let dateOfBirth: Date | null = null;
+    if (dobRaw) {
+      const parsed = new Date(`${dobRaw}T00:00:00.000Z`);
+      if (!Number.isNaN(parsed.getTime())) dateOfBirth = parsed;
+    }
+    if (!dateOfBirth) {
+      return Response.json(
+        { error: "La date de naissance est obligatoire." },
+        { status: 400 }
+      );
+    }
+    if (!placeOfBirth) {
+      return Response.json(
+        { error: "Le lieu de naissance est obligatoire." },
+        { status: 400 }
+      );
+    }
 
     if (!firstName || !lastName) {
       return Response.json({ error: "Le prénom et le nom sont requis." }, { status: 400 });
@@ -113,6 +134,8 @@ export async function POST(req: NextRequest) {
             nationality,
             residenceCountry,
             city: city || null,
+            dateOfBirth,
+            placeOfBirth,
             desiredJob,
             sector: typeof body.sector === "string" ? body.sector : null,
             profession,

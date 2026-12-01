@@ -230,6 +230,7 @@ model CandidateProfile {
   residenceCountry   String?
   city               String?
   dateOfBirth        DateTime?
+  placeOfBirth       String? // Lieu de naissance (formulaire d'inscription)
   photoUrl           String?
 
   // Professional
@@ -1020,7 +1021,7 @@ model EmailLog {
   toEmail   String
   subject   String
   body      String
-  template  String   // registration | payment | message | account | forfait
+  template  String   // registration | payment | message | account | forfait | briefing
   status    String   @default("Sent") // Sent | Failed | Skipped
   provider  String   @default("log") // log (simulated) | smtp
   error     String?
@@ -1029,4 +1030,24 @@ model EmailLog {
 
   @@index([createdAt])
   @@index([template])
+}
+
+// =====================================================================
+// 27. BRIEFING LOG (anti-doublon des briefings IA planifiés)
+// =====================================================================
+
+// One row per briefing sent (or attempted). The unique (type, periodKey)
+// couple guarantees a server restart or redeploy never sends the same
+// briefing twice.
+model BriefingLog {
+  id         String   @id @default(cuid())
+  type       String   // daily-morning | daily-evening | weekly | monthly
+  periodKey  String   // ex. "2026-02-13-morning", "2026-W07", "2026-02"
+  status     String   @default("Sent") // Sent | Failed
+  error      String?
+  recipients String   // emails séparés par des virgules
+  sentAt     DateTime @default(now())
+
+  @@unique([type, periodKey])
+  @@index([sentAt])
 }

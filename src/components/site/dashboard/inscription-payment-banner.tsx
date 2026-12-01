@@ -4,7 +4,6 @@ import * as React from "react";
 import { fr } from "date-fns/locale";
 import {
   BadgeCheck,
-  Banknote,
   CalendarClock,
   CalendarIcon,
   Check,
@@ -62,25 +61,22 @@ function methodLabel(provider: string | null | undefined): string {
   return "—";
 }
 
-/** Wave brand mark: blue rounded square + white wave. */
+/** Wave brand mark: official Wave logo (round blue penguin). */
 function WaveMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#12D0FF] shadow-sm",
+        "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-sm ring-1 ring-black/5",
         className
       )}
     >
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-        <path
-          d="M3 13.2c1.7 0 2.4-3.7 4.2-3.7s2.3 5.8 4.3 5.8 2.6-7.3 4.6-7.3S18.9 11 21 11"
-          stroke="white"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <img
+        src="/images/wave-logo.png"
+        alt=""
+        className="h-full w-full object-contain"
+        loading="lazy"
+      />
     </span>
   );
 }
@@ -102,17 +98,22 @@ function OrangeMoneyMark({ className }: { className?: string }) {
   );
 }
 
-/** Cash brand mark: emerald rounded square + banknote icon. */
+/** Cash brand mark: official cash-payment logo (hand + banknotes). */
 function CashMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 shadow-sm",
+        "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-sm ring-1 ring-black/5",
         className
       )}
     >
-      <Banknote className="h-5 w-5 text-white" />
+      <img
+        src="/images/cash-logo.png"
+        alt=""
+        className="h-full w-full object-contain"
+        loading="lazy"
+      />
     </span>
   );
 }
@@ -660,7 +661,7 @@ export function InscriptionPaymentBanner() {
   ) : (
     <section
       aria-label="Valider votre inscription"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-brand bg-gradient-to-br from-brand to-brand/80 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-red-700 bg-gradient-to-br from-red-600 to-red-700 p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between sm:p-6"
     >
       <Sparkles
         aria-hidden
@@ -677,7 +678,7 @@ export function InscriptionPaymentBanner() {
           <div className="text-lg font-bold leading-tight sm:text-xl">
             Bienvenue sur Coorizon&nbsp;!
           </div>
-          <p className="mt-0.5 max-w-2xl text-sm text-white/90">
+          <p className="mt-0.5 max-w-2xl text-sm text-white/95">
             Pour valider votre inscription, réglez les{" "}
             <strong>{amountLabel}</strong> de frais — cliquez sur le bouton
             «&nbsp;Commencer&nbsp;», un administrateur vous contactera pour le
@@ -687,7 +688,7 @@ export function InscriptionPaymentBanner() {
       </div>
       <Button
         size="lg"
-        className="shrink-0 bg-white text-brand shadow-md hover:bg-white/90"
+        className="shrink-0 bg-white text-red-700 shadow-md hover:bg-white/90"
         onClick={() => setDialogOpen(true)}
       >
         Commencer

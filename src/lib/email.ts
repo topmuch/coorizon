@@ -28,7 +28,8 @@ export type EmailTemplate =
   | "payment"
   | "message"
   | "account"
-  | "forfait";
+  | "forfait"
+  | "briefing";
 
 interface SendEmailInput {
   to: string;
@@ -184,6 +185,8 @@ export async function sendViaSmtp(
     to: string;
     subject: string;
     text: string;
+    /** Optional HTML body (rich layout — used by the scheduled briefings). */
+    html?: string;
     /** Optional file attachments (e.g. the candidatures PDF exported by the admin). */
     attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
   }
@@ -204,6 +207,7 @@ export async function sendViaSmtp(
       to: mail.to,
       subject: mail.subject,
       text: mail.text,
+      ...(mail.html ? { html: mail.html } : {}),
       ...(mail.attachments && mail.attachments.length > 0
         ? { attachments: mail.attachments }
         : {}),
