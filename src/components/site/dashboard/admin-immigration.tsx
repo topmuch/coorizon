@@ -395,7 +395,7 @@ export function AdminImmigration() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-navy">Dossiers d'immigration</h1>
+          <h1 className="text-2xl font-bold text-navy">Dossiers de mobilité</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Gérez l'ensemble des dossiers administratifs et l'assignation des agents.
           </p>
@@ -854,7 +854,7 @@ function EmptyState({
         <p className="max-w-md text-sm text-muted-foreground">
           {hasFilters
             ? "Aucun dossier ne correspond à vos filtres. Essayez de les élargir."
-            : "Aucun dossier d'immigration n'a encore été créé. Cliquez sur « Nouveau dossier » pour commencer."}
+            : "Aucun dossier de mobilité n'a encore été créé. Cliquez sur « Nouveau dossier » pour commencer."}
         </p>
         {hasFilters ? (
           <Button variant="secondary" onClick={onReset}>
@@ -1499,7 +1499,7 @@ export function CreateCaseDialog({
             Nouveau dossier administratif
           </DialogTitle>
           <DialogDescription>
-            Créez un dossier d'immigration pour un candidat et assignez
+            Créez un dossier de mobilité pour un candidat et assignez
             éventuellement un agent.
           </DialogDescription>
         </DialogHeader>
