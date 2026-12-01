@@ -10,10 +10,15 @@ export function HeroSection() {
 
   return (
     <section className="relative overflow-hidden">
-      {/* Background image */}
+      {/* Background image — WebP optimisé (246 Ko au lieu de 2,4 Mo) */}
       <img
-        src="/coorizon-banner.png"
+        src="/coorizon-banner.webp"
         alt="COORIZON — Votre avenir professionnel en Italie"
+        width={1920}
+        height={805}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover"
       />
       {/* Dark overlay calque */}

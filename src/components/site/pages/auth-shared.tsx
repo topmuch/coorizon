@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Activity,
   Ban,
+  Phone,
 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export function AuthLayout({
   );
 }
 
-// ─── Split Auth Layout (professional: info left / form right) ───────────────
+// ─── Split Auth Layout (volet gauche : identité / volet droit : formulaire) ──
 
 interface SplitFeature {
   icon: React.ElementType;
@@ -94,10 +95,10 @@ interface SplitFeature {
   description: string;
 }
 
-const panelGradients: Record<"green" | "gold" | "navy", string> = {
-  green: "from-navy via-navy/95 to-brand",
-  gold: "from-navy via-navy/90 to-brand-green/70",
-  navy: "from-[#081c10] via-navy to-brand/80",
+const overlayByAccent: Record<"green" | "gold" | "navy", string> = {
+  green: "bg-gradient-to-br from-navy/95 via-navy/90 to-brand/80",
+  gold: "bg-gradient-to-br from-navy/95 via-navy/92 to-brand-green/75",
+  navy: "bg-gradient-to-br from-[#081c10]/95 via-navy/92 to-brand/80",
 };
 
 const accentStrips: Record<"green" | "gold" | "navy", string> = {
@@ -126,26 +127,30 @@ export function AuthSplitLayout({
   const { navigate } = useSiteRouter();
 
   return (
-    <div className="flex min-h-screen w-full">
-      {/* Left: information panel */}
-      <aside
-        className={`relative hidden w-[44%] max-w-2xl flex-col justify-between overflow-hidden bg-gradient-to-br ${panelGradients[accent]} p-10 lg:flex xl:p-12`}
-      >
-        {/* Decorations */}
+    <div className="flex min-h-screen w-full bg-surface">
+      {/* ═══ Volet gauche : image de marque, promesse, chiffres clés & contact ═══ */}
+      <aside className="relative hidden w-[46%] shrink-0 overflow-hidden lg:flex lg:flex-col">
+        <img
+          src="/coorizon-banner.webp"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className={`absolute inset-0 ${overlayByAccent[accent]}`} aria-hidden="true" />
+        {/* Décorations discrètes */}
         <div
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/10 bg-white/5"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full border border-white/10 bg-white/5"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute right-16 top-44 h-40 w-40 rounded-full border border-white/10"
+          className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full border border-white/10"
           aria-hidden="true"
         />
 
-        <div className="relative z-10 flex flex-col gap-7">
+        <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
+          {/* Logo — retour accueil */}
           <button
             onClick={() => navigate("home")}
             className="inline-flex w-fit items-center rounded-xl bg-white px-4 py-2 shadow-lg transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
@@ -154,67 +159,125 @@ export function AuthSplitLayout({
             <Logo size="md" />
           </button>
 
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+          {/* Promesse + bénéfices */}
+          <div className="my-10">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur">
               <ShieldCheck className="h-3.5 w-3.5 text-gold" />
               {eyebrow}
             </span>
-            <h1 className="mt-4 text-3xl font-bold leading-tight text-white xl:text-4xl">
+            <h1 className="mt-5 text-3xl font-bold leading-tight text-white xl:text-4xl">
               {panelTitle}
             </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
               {panelDescription}
             </p>
+
+            <ul className="mt-9 space-y-4">
+              {features.map((feature) => (
+                <li key={feature.title} className="flex items-start gap-3.5">
+                  <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 backdrop-blur">
+                    <feature.icon className="h-5 w-5 text-gold" />
+                  </span>
+                  <div>
+                    <div className="text-[15px] font-semibold text-white">{feature.title}</div>
+                    <div className="mt-0.5 text-[13px] leading-relaxed text-white/70">
+                      {feature.description}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <ul className="space-y-3">
-            {features.map((feature) => (
-              <li key={feature.title} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
-                  <feature.icon className="h-5 w-5 text-gold" />
-                </span>
-                <div>
-                  <div className="text-sm font-semibold text-white">{feature.title}</div>
-                  <div className="mt-0.5 text-xs leading-relaxed text-white/70">
-                    {feature.description}
-                  </div>
+          {/* Pied : chiffres clés + sécurité + téléphone */}
+          <div>
+            <div className="grid grid-cols-3 gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+              <div>
+                <div className="text-xl font-extrabold tracking-tight text-white">1200+</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-white/70">
+                  Candidats accompagnés
                 </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+              </div>
+              <div>
+                <div className="text-xl font-extrabold tracking-tight text-white">A1&nbsp;→&nbsp;C2</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-white/70">
+                  Formations certifiées
+                </div>
+              </div>
+              <div>
+                <div className="text-xl font-extrabold tracking-tight text-white">6&nbsp;–&nbsp;8&nbsp;mois</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-white/70">
+                  Parcours complet
+                </div>
+              </div>
+            </div>
 
-        <div className="relative z-10 mt-8 flex items-center gap-2 text-xs text-white/60">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-gold" />
-          {footnote ?? "Connexion sécurisée et chiffrée · Vos données restent confidentielles."}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs leading-tight text-white/70">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-gold" />
+                <span className="max-w-[240px]">
+                  {footnote ?? "Connexion sécurisée et chiffrée · Vos données restent confidentielles."}
+                </span>
+              </div>
+              <a
+                href="tel:710907070"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-navy shadow-lg transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/15">
+                  <Phone className="h-3.5 w-3.5 text-brand" />
+                </span>
+                71 090 70 70
+              </a>
+            </div>
+          </div>
         </div>
       </aside>
 
-      {/* Right: form panel — wide, occupies the page */}
-      <div className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden bg-surface px-4 py-8 sm:px-6 lg:px-10">
-        <div className="absolute inset-0 bg-hero-radial" aria-hidden="true" />
-        <div className="absolute inset-0 bg-grid opacity-30" aria-hidden="true" />
-        <div className="relative z-10 w-full max-w-xl">
-          {/* Mobile logo (the info panel is hidden below lg) */}
-          <div className="mb-6 flex justify-center lg:hidden">
+      {/* ═══ Volet droit : formulaire de connexion ═══ */}
+      <div className="relative flex min-h-screen flex-1 flex-col bg-surface">
+        {/* Bandeau mobile — remplace le volet gauche sous lg */}
+        <div className="relative overflow-hidden lg:hidden">
+          <img
+            src="/coorizon-banner.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className={`absolute inset-0 ${overlayByAccent[accent]}`} aria-hidden="true" />
+          <div className="relative z-10 flex items-center justify-between px-4 py-5">
             <button
               onClick={() => navigate("home")}
               aria-label="Retour à l'accueil COORIZON"
-              className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="rounded-lg bg-white px-3 py-1.5 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <Logo size="lg" />
+              <Logo size="sm" />
             </button>
+            <a
+              href="tel:710907070"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur"
+              aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              71 090 70 70
+            </a>
           </div>
+        </div>
 
-          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
-            <div className={`h-1.5 ${accentStrips[accent]}`} />
-            <div className="p-6 sm:p-8">{children}</div>
+        <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+          <div className="w-full max-w-xl">
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xl shadow-navy/5">
+              <div className={`h-1.5 ${accentStrips[accent]}`} />
+              <div className="p-6 sm:p-10">{children}</div>
+            </div>
+
+            <p className="mt-6 text-center text-xs text-muted-foreground">
+              En continuant, vous acceptez les conditions d&apos;utilisation et la politique de
+              confidentialité de COORIZON.
+            </p>
           </div>
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            En continuant, vous acceptez les conditions d'utilisation et la politique de
-            confidentialité de COORIZON.
-          </p>
         </div>
       </div>
     </div>

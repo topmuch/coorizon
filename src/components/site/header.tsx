@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Menu, ChevronDown, Briefcase, Plane, Building2, CircleHelp, Info, Mail, LogOut, LayoutDashboard, Sparkles } from "lucide-react";
+import { Menu, ChevronDown, Briefcase, Plane, Building2, CircleHelp, Mail, LogOut, LayoutDashboard, Sparkles, Phone } from "lucide-react";
 import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetClose } from "@/components/ui/sheet";
@@ -38,8 +38,6 @@ const mainNav: NavItem[] = [
   { label: "Travailler en Italie", route: "work-in-italy", icon: Plane, description: "Tout savoir sur l'emploi et la mobilité en Italie." },
   { label: "Espace coorizon", route: "plus-coorizon", icon: Sparkles, description: "Ressources, apprentissage, Soft Skills, conseil et démarches." },
   { label: "Comment ça marche", route: "how-it-works", icon: CircleHelp, description: "Le parcours candidat étape par étape." },
-  { label: "À propos", route: "about", icon: Info, description: "La mission et l'équipe COORIZON." },
-  { label: "FAQ", route: "faq", icon: CircleHelp, description: "Questions fréquentes." },
   { label: "Contact", route: "contact", icon: Mail, description: "Écrivez à notre équipe." },
 ];
 
@@ -105,22 +103,6 @@ export function SiteHeader() {
             </NavigationMenuItem>
             <NavigationMenuItem>
               <NavigationMenuLink
-                className={cn(navigationMenuTriggerStyle(), route === "about" && "text-brand")}
-                onClick={() => handleNav("about")}
-              >
-                À propos
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                className={cn(navigationMenuTriggerStyle(), route === "faq" && "text-brand")}
-                onClick={() => handleNav("faq")}
-              >
-                FAQ
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
                 className={cn(navigationMenuTriggerStyle(), route === "contact" && "text-brand")}
                 onClick={() => handleNav("contact")}
               >
@@ -131,6 +113,17 @@ export function SiteHeader() {
         </NavigationMenu>
 
         <div className="hidden items-center gap-2 xl:flex">
+          {/* Téléphone direct — infos & inscription */}
+          <a
+            href="tel:710907070"
+            className="mr-1 inline-flex items-center gap-2 rounded-full border border-border bg-brand/5 px-4 py-2 text-sm font-bold text-navy transition-colors hover:border-brand hover:bg-brand/10"
+            aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/15">
+              <Phone className="h-3.5 w-3.5 text-brand" />
+            </span>
+            71 090 70 70
+          </a>
           {loading ? (
             <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
           ) : user ? (
@@ -218,6 +211,15 @@ export function SiteHeader() {
                   </ul>
                 </nav>
                 <div className="space-y-2 border-t pt-4">
+                  {/* Téléphone direct — infos & inscription */}
+                  <a
+                    href="tel:710907070"
+                    className="flex items-center justify-center gap-2 rounded-full border border-border bg-brand/5 px-4 py-2.5 text-sm font-bold text-navy transition-colors hover:bg-brand/10"
+                    aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
+                  >
+                    <Phone className="h-4 w-4 text-brand" />
+                    71 090 70 70
+                  </a>
                   {user ? (
                     <>
                       <div className="rounded-lg bg-accent px-3 py-2 text-sm">

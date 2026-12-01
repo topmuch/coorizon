@@ -135,8 +135,12 @@ export function LatestOffersSection() {
     <section className="relative overflow-hidden">
       {/* Image de fond */}
       <img
-        src="/coorizon-banner.png"
+        src="/coorizon-banner.webp"
         alt="COORIZON — Votre avenir professionnel en Italie"
+        width={1920}
+        height={805}
+        loading="lazy"
+        decoding="async"
         className="h-[400px] w-full object-cover sm:h-[500px]"
       />
       {/* Calque overlay */}

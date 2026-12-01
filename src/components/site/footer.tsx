@@ -18,9 +18,9 @@ const candidateLinks: FooterLink[] = [
 ];
 
 const companyLinks: FooterLink[] = [
-  { label: "Inscription entreprise", route: "register-recruiter" },
-  { label: "À propos", route: "about" },
+  { label: "À propos de nous", route: "about" },
   { label: "FAQ", route: "faq" },
+  { label: "Inscription entreprise", route: "register-recruiter" },
   { label: "Contact", route: "contact" },
 ];
 
@@ -63,9 +63,9 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          {/* Companies */}
+          {/* Informations — à propos & FAQ */}
           <div className="lg:col-span-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white">Entreprises</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-white">Informations</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               {companyLinks.map((l) => (
                 <li key={l.label}>
