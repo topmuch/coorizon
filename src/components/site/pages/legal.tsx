@@ -198,7 +198,7 @@ export function MentionsLegalesPage() {
                 label="Siège social"
                 value="Sicap Liberté 4 N°5260, Dakar — Sénégal"
               />
-              <LegalInfoRow icon={Phone} label="Téléphone" value="+221 71 090 70 70" />
+              <LegalInfoRow icon={Phone} label="Téléphone" value="71 090 70 70" />
               <LegalInfoRow icon={Mail} label="Email" value="contact@coorizon.com" />
             </div>
           </LegalSection>
@@ -396,7 +396,7 @@ export function PolitiqueConfidentialitePage() {
           <LegalSection icon={Lock} title="8. Contact">
             <p>
               Pour toute question relative à cette politique ou au traitement de vos données :
-              contact@coorizon.com — +221 71 090 70 70 (Sicap Liberté 4 N°5260, Dakar — Sénégal).
+              contact@coorizon.com — 71 090 70 70 (Sicap Liberté 4 N°5260, Dakar — Sénégal).
             </p>
           </LegalSection>
 

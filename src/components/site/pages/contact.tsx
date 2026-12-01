@@ -42,7 +42,7 @@ const subjects = [
 
 const contactInfo = [
   { icon: MapPin, label: "Adresse", value: "Sicap Liberté 4 N°5260, Dakar — Sénégal" },
-  { icon: Phone, label: "Téléphone", value: "+221 71 090 70 70" },
+  { icon: Phone, label: "Téléphone", value: "71 090 70 70" },
   { icon: Mail, label: "Email", value: "contact@coorizon.com" },
   { icon: Clock, label: "Horaires", value: "Lun–Ven, 9h–18h" },
 ];
@@ -77,7 +77,7 @@ export function ContactPage() {
   const set = (k: keyof ContactFormState, v: string) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -95,16 +95,31 @@ export function ContactPage() {
     }
 
     setLoading(true);
-    // LOT 1 — UI only. Real persistence + email routing in a later lot.
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, consent }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setError(data?.error || "L'envoi a échoué. Réessayez dans un instant.");
+        setLoading(false);
+        return;
+      }
       setLoading(false);
       toast({
         title: "Message envoyé",
-        description: "Notre équipe vous répondra sous 24h ouvrées.",
+        description: "Votre message nous est parvenu par email — notre équipe vous répondra sous 24h ouvrées.",
       });
       setForm(emptyForm);
       setConsent(false);
-    }, 700);
+    } catch {
+      setLoading(false);
+      setError(
+        "Impossible d'envoyer le message pour le moment. Réessayez ou écrivez directement à contact@coorizon.com."
+      );
+    }
   };
 
   return (
@@ -251,7 +266,7 @@ export function ContactPage() {
                     id="phone"
                     value={form.phone}
                     onChange={(e) => set("phone", e.target.value)}
-                    placeholder="+221 77 000 00 00"
+                    placeholder="77 000 00 00"
                     autoComplete="tel"
                   />
                 </div>
@@ -323,8 +338,8 @@ export function ContactPage() {
                 </Button>
 
                 <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                  Ce formulaire est démonstratif : les données ne sont pas encore enregistrées
-                  (persistance prévue dans un lot ultérieur).
+                  Votre message est transmis par email à l'équipe COORIZON — nous vous répondons
+                  sous 24h ouvrées.
                 </p>
               </form>
             </CardContent>

@@ -1164,7 +1164,7 @@ export function AdminForfait() {
                 onChange={(e) =>
                   setEnrollForm((f) => ({ ...f, phone: e.target.value }))
                 }
-                placeholder="+221 77 000 00 00 (optionnel)"
+                placeholder="77 000 00 00 (optionnel)"
               />
             </div>
 

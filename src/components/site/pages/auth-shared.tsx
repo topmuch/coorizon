@@ -17,8 +17,6 @@ import {
   Video,
   ClipboardList,
   Activity,
-  Compass,
-  Headset,
   Ban,
 } from "lucide-react";
 import { signIn } from "next-auth/react";
@@ -192,11 +190,11 @@ export function AuthSplitLayout({
         </div>
       </aside>
 
-      {/* Right: form panel */}
+      {/* Right: form panel — wide, occupies the page */}
       <div className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden bg-surface px-4 py-8 sm:px-6 lg:px-10">
         <div className="absolute inset-0 bg-hero-radial" aria-hidden="true" />
         <div className="absolute inset-0 bg-grid opacity-30" aria-hidden="true" />
-        <div className="relative z-10 w-full max-w-md">
+        <div className="relative z-10 w-full max-w-xl">
           {/* Mobile logo (the info panel is hidden below lg) */}
           <div className="mb-6 flex justify-center lg:hidden">
             <button
@@ -314,113 +312,103 @@ export function LoginPage() {
   ];
 
   return (
-    <AuthSplitLayout
-      accent="green"
-      eyebrow="Bienvenue sur COORIZON"
-      panelTitle="Chaque profil a son espace dédié."
-      panelDescription="COORIZON sépare les comptes pour plus de clarté et de sécurité. Sélectionnez votre espace ci-contre, puis connectez-vous avec vos identifiants."
-      features={[
-        {
-          icon: Users,
-          title: "Un espace par profil",
-          description:
-            "Candidat, entreprise, formateur, agent et administration : chacun dispose de ses outils dédiés.",
-        },
-        {
-          icon: ShieldCheck,
-          title: "Connexion sécurisée",
-          description: "Vos identifiants et vos données personnelles sont protégés.",
-        },
-        {
-          icon: Compass,
-          title: "Accompagnement complet",
-          description: "Emploi, formation et immigration réunis sur une plateforme unique.",
-        },
-        {
-          icon: Headset,
-          title: "Une équipe à votre écoute",
-          description: "Un souci de connexion ? Contactez le support COORIZON.",
-        },
-      ]}
-    >
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-navy">Connexion</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Chaque profil dispose de son propre espace. Sélectionnez le vôtre.
+    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-surface px-4 py-10 sm:px-6 lg:px-8">
+      {/* Background */}
+      <div className="absolute inset-0 bg-hero-radial" aria-hidden="true" />
+      <div className="absolute inset-0 bg-grid opacity-30" aria-hidden="true" />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-6">
+        <div className="mb-8 flex justify-center">
+          <button
+            onClick={() => navigate("home")}
+            aria-label="Retour à l'accueil COORIZON"
+            className="inline-flex rounded-xl bg-white px-4 py-2 shadow-lg transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <Logo size="md" />
+          </button>
+        </div>
+
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-navy sm:text-4xl">Connexion</h1>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Disabled profiles are hidden entirely (SuperAdmin setting). */}
+          {roles
+            .filter(
+              (role) =>
+                role.reserved ||
+                !isProfileDisabled(disabledRoles, role.profileRoles)
+            )
+            .map((role) =>
+              role.reserved ? (
+                <button
+                  key={role.id}
+                  onClick={() => navigate(role.route)}
+                  className="group flex items-start gap-4 rounded-xl border border-gold/40 bg-gradient-to-r from-navy to-brand/90 p-4 text-left text-white transition-all hover:shadow-lg sm:col-span-2 lg:col-span-3"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/20 text-gold">
+                    <role.icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold">{role.title}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
+                        <Lock className="h-2.5 w-2.5" />
+                        Accès réservé
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-xs text-white/70">{role.description}</span>
+                  </span>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5" />
+                </button>
+              ) : (
+                <button
+                  key={role.id}
+                  onClick={() => navigate(role.route)}
+                  className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-all hover:border-brand/40 hover:shadow-md"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                    <role.icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="text-sm font-semibold text-navy">{role.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {role.description}
+                    </span>
+                  </span>
+                  <span className="mt-1 inline-flex items-center text-xs font-medium text-brand">
+                    Se connecter
+                    <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+              )
+            )}
+        </div>
+
+        <div className="mx-auto mt-8 w-full max-w-2xl rounded-lg border border-dashed border-border bg-card/70 p-3 text-center text-xs text-muted-foreground">
+          Pas encore de compte ?{" "}
+          <button
+            onClick={() => navigate("register-candidate")}
+            className="font-semibold text-brand hover:underline"
+          >
+            Inscrivez-vous comme candidat
+          </button>{" "}
+          ou{" "}
+          <button
+            onClick={() => navigate("register-recruiter")}
+            className="font-semibold text-brand hover:underline"
+          >
+            comme entreprise
+          </button>
+        </div>
+
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          En continuant, vous acceptez les conditions d'utilisation et la politique de
+          confidentialité de COORIZON.
         </p>
       </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {/* Disabled profiles are hidden entirely (SuperAdmin setting). */}
-        {roles
-          .filter(
-            (role) =>
-              role.reserved ||
-              !isProfileDisabled(disabledRoles, role.profileRoles)
-          )
-          .map((role) =>
-            role.reserved ? (
-            <button
-              key={role.id}
-              onClick={() => navigate(role.route)}
-              className="group flex items-start gap-4 rounded-xl border border-gold/40 bg-gradient-to-r from-navy to-brand/90 p-4 text-left text-white transition-all hover:shadow-lg sm:col-span-2"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/20 text-gold">
-                <role.icon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">{role.title}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
-                    <Lock className="h-2.5 w-2.5" />
-                    Accès réservé
-                  </span>
-                </span>
-                <span className="mt-1 block text-xs text-white/70">{role.description}</span>
-              </span>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5" />
-            </button>
-          ) : (
-            <button
-              key={role.id}
-              onClick={() => navigate(role.route)}
-              className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-all hover:border-brand/40 hover:shadow-md"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                <role.icon className="h-5 w-5" />
-              </span>
-              <span>
-                <span className="text-sm font-semibold text-navy">{role.title}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {role.description}
-                </span>
-              </span>
-              <span className="mt-1 inline-flex items-center text-xs font-medium text-brand">
-                Se connecter
-                <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </button>
-          )
-          )}
-      </div>
-
-      <div className="mt-6 rounded-lg border border-dashed border-border bg-surface/60 p-3 text-center text-xs text-muted-foreground">
-        Pas encore de compte ?{" "}
-        <button
-          onClick={() => navigate("register-candidate")}
-          className="font-semibold text-brand hover:underline"
-        >
-          Inscrivez-vous comme candidat
-        </button>{" "}
-        ou{" "}
-        <button
-          onClick={() => navigate("register-recruiter")}
-          className="font-semibold text-brand hover:underline"
-        >
-          comme entreprise
-        </button>
-      </div>
-    </AuthSplitLayout>
+    </div>
   );
 }
 

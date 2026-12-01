@@ -452,7 +452,7 @@ export function CandidateProfile() {
                   type="tel"
                   value={form.phone}
                   onChange={(e) => set("phone", e.target.value)}
-                  placeholder="+221 77 000 00 00"
+                  placeholder="77 000 00 00"
                   autoComplete="tel"
                 />
               </Field>

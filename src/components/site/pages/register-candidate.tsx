@@ -189,8 +189,8 @@ export function RegisterCandidatePage() {
           <Field label="Adresse email" icon={Mail}>
             <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="vous@exemple.com" />
           </Field>
-          <Field label="Téléphone (avec indicatif)" icon={Phone}>
-            <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+221 77 000 00 00" />
+          <Field label="Téléphone" icon={Phone}>
+            <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="77 000 00 00" />
           </Field>
           <Field label="Mot de passe" icon={Lock}>
             <Input type={showPwd ? "text" : "password"} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Min. 8 caractères" />

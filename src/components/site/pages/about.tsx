@@ -59,7 +59,7 @@ export function AboutPage() {
       <PageHeader
         eyebrow="À propos"
         title="La plateforme de la mobilité professionnelle vers l'Italie"
-        description="COORIZON connecte les talents du Sénégal aux entreprises italiennes qui recrutent, en combinant formation en langue italienne et accompagnement complet à l'immigration professionnelle."
+        description="COORIZON connecte les talents du Sénégal aux entreprises italiennes, en combinant formation en langue italienne et accompagnement complet à l'immigration professionnelle."
       />
 
       {/* Notre mission */}

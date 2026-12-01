@@ -90,7 +90,7 @@ export function SiteFooter() {
               </li>
               <li className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-                <span className="text-white/80">+221 71 090 70 70</span>
+                <span className="text-white/80">71 090 70 70</span>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />

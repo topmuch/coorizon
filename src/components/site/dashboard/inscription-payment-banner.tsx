@@ -502,7 +502,7 @@ export function PaymentMethodDialog({
                 required={phoneRequired}
                 aria-required={phoneRequired}
                 aria-invalid={Boolean(phoneError)}
-                placeholder="ex. +221 77 123 45 67"
+                placeholder="ex. 77 123 45 67"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 onBlur={() => setPhoneTouched(true)}
