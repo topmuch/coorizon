@@ -320,158 +320,230 @@ function isProfileDisabled(disabledRoles: string[], profileRoles: string[]): boo
   );
 }
 
-// ─── Multi-role Login Page (default hub) ────────────────────────────────────
+// ─── Multi-role Login Page (formulaire direct, design volets superadmin) ────
 
 export function LoginPage() {
   const { navigate } = useSiteRouter();
+  const { toast } = useToast();
+  const { refresh } = useSession();
   const disabledRoles = useDisabledRoles();
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [showPwd, setShowPwd] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const roles = [
-    {
-      id: "candidate",
-      title: "Candidat",
-      description: "Offres d'emploi, formations et dossier d'immigration.",
-      icon: User,
-      route: "login-candidate" as const,
-      reserved: false,
-      profileRoles: ["Candidate"],
-    },
-    {
-      id: "recruiter",
-      title: "Entreprise",
-      description: "Publication d'offres et gestion des candidatures reçues.",
-      icon: Briefcase,
-      route: "login-recruiter" as const,
-      reserved: false,
-      profileRoles: ["Recruiter"],
-    },
-    {
-      id: "trainer",
-      title: "Formateur",
-      description: "Cours d'italien, leçons vidéo et examens.",
-      icon: GraduationCap,
-      route: "login-trainer" as const,
-      reserved: false,
-      profileRoles: ["Trainer"],
-    },
-    {
-      id: "agent",
-      title: "Agent",
-      description: "Dossiers d'immigration et tâches assignées.",
-      icon: Plane,
-      route: "login-agent" as const,
-      reserved: false,
-      profileRoles: ["RecruitmentAgent", "ImmigrationAgent"],
-    },
-    {
-      id: "admin",
-      title: "SuperAdmin",
-      description: "Console d'administration de la plateforme COORIZON.",
-      icon: ShieldCheck,
-      route: "login-admin" as const,
-      reserved: true,
-      profileRoles: [] as string[],
-    },
-  ];
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!email || !password) {
+      setError("Veuillez renseigner votre email et votre mot de passe.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
+      if (!res || res.error) {
+        const msg = res?.error || "Identifiants incorrects.";
+        let friendly = msg;
+        if (msg.startsWith("ROLE_DISABLED:")) {
+          friendly = msg.slice("ROLE_DISABLED:".length);
+        } else if (msg.includes("Pending")) {
+          friendly = "Votre compte est en attente de validation par l'administration.";
+        } else if (msg.includes("Suspended") || msg.includes("désactivé")) {
+          friendly = msg;
+        } else if (msg === "CredentialsSignin" || msg.includes("Identifiants")) {
+          try {
+            const check = await fetch("/api/auth/check-login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: email.trim().toLowerCase() }),
+            });
+            const data = await check.json();
+            if (data?.roleDisabled) {
+              friendly = `Les connexions pour le profil « ${data.roleLabel} » sont actuellement désactivées par l'administration.`;
+            } else {
+              friendly = "Email ou mot de passe incorrect.";
+            }
+          } catch {
+            friendly = "Email ou mot de passe incorrect.";
+          }
+        }
+        setError(friendly);
+        setLoading(false);
+        return;
+      }
+
+      await refresh();
+      toast({ title: "Connexion réussie", description: "Bienvenue sur votre espace COORIZON." });
+      navigate("dashboard");
+    } catch {
+      setError("Une erreur est survenue lors de la connexion. Réessayez.");
+      setLoading(false);
+    }
+  };
+
+  // Raccourcis vers les espaces dédiés (les profils désactivés sont masqués).
+  const quickSpaces = [
+    { label: "Candidat", route: "login-candidate" as const, profileRoles: ["Candidate"] },
+    { label: "Entreprise", route: "login-recruiter" as const, profileRoles: ["Recruiter"] },
+    { label: "Formateur", route: "login-trainer" as const, profileRoles: ["Trainer"] },
+    { label: "Agent", route: "login-agent" as const, profileRoles: ["RecruitmentAgent", "ImmigrationAgent"] },
+  ].filter((s) => !isProfileDisabled(disabledRoles, s.profileRoles));
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-surface px-4 py-10 sm:px-6 lg:px-8">
-      {/* Background */}
-      <div className="absolute inset-0 bg-hero-radial" aria-hidden="true" />
-      <div className="absolute inset-0 bg-grid opacity-30" aria-hidden="true" />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-6">
-        <div className="mb-8 flex justify-center">
-          <button
-            onClick={() => navigate("home")}
-            aria-label="Retour à l'accueil COORIZON"
-            className="inline-flex rounded-xl bg-white px-4 py-2 shadow-lg transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <Logo size="md" />
-          </button>
+    <AuthSplitLayout
+      accent="green"
+      eyebrow="Connexion sécurisée"
+      panelTitle="Bienvenue ! Connectez-vous à votre espace COORIZON."
+      panelDescription="Un seul formulaire pour toute la plateforme : candidats, entreprises, formateurs et agents retrouvent leur espace dédié après connexion."
+      features={[
+        {
+          icon: User,
+          title: "Candidats",
+          description: "Offres, formations et dossier d'immigration.",
+        },
+        {
+          icon: Briefcase,
+          title: "Entreprises",
+          description: "Publication d'offres et gestion des candidatures.",
+        },
+        {
+          icon: GraduationCap,
+          title: "Formateurs & Agents",
+          description: "Cours, examens, dossiers et tâches assignées.",
+        },
+      ]}
+      footnote="Connexion sécurisée et chiffrée · Vos données restent confidentielles."
+    >
+      <div className="text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
+          <ShieldCheck className="h-6 w-6" />
         </div>
-
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-navy sm:text-4xl">Connexion</h1>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Disabled profiles are hidden entirely (SuperAdmin setting). */}
-          {roles
-            .filter(
-              (role) =>
-                role.reserved ||
-                !isProfileDisabled(disabledRoles, role.profileRoles)
-            )
-            .map((role) =>
-              role.reserved ? (
-                <button
-                  key={role.id}
-                  onClick={() => navigate(role.route)}
-                  className="group flex items-start gap-4 rounded-xl border border-gold/40 bg-gradient-to-r from-navy to-brand/90 p-4 text-left text-white transition-all hover:shadow-lg sm:col-span-2 lg:col-span-3"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/20 text-gold">
-                    <role.icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold">{role.title}</span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
-                        <Lock className="h-2.5 w-2.5" />
-                        Accès réservé
-                      </span>
-                    </span>
-                    <span className="mt-1 block text-xs text-white/70">{role.description}</span>
-                  </span>
-                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5" />
-                </button>
-              ) : (
-                <button
-                  key={role.id}
-                  onClick={() => navigate(role.route)}
-                  className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-all hover:border-brand/40 hover:shadow-md"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                    <role.icon className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="text-sm font-semibold text-navy">{role.title}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {role.description}
-                    </span>
-                  </span>
-                  <span className="mt-1 inline-flex items-center text-xs font-medium text-brand">
-                    Se connecter
-                    <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </button>
-              )
-            )}
-        </div>
-
-        <div className="mx-auto mt-8 w-full max-w-2xl rounded-lg border border-dashed border-border bg-card/70 p-3 text-center text-xs text-muted-foreground">
-          Pas encore de compte ?{" "}
-          <button
-            onClick={() => navigate("register-candidate")}
-            className="font-semibold text-brand hover:underline"
-          >
-            Inscrivez-vous comme candidat
-          </button>{" "}
-          ou{" "}
-          <button
-            onClick={() => navigate("register-recruiter")}
-            className="font-semibold text-brand hover:underline"
-          >
-            comme entreprise
-          </button>
-        </div>
-
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          En continuant, vous acceptez les conditions d'utilisation et la politique de
-          confidentialité de COORIZON.
+        <h1 className="text-2xl font-bold text-navy">Connexion</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Accédez à votre espace COORIZON avec vos identifiants.
         </p>
       </div>
-    </div>
+
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Adresse email</Label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vous@exemple.com"
+              className="pl-9"
+            />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Mot de passe</Label>
+            <button type="button" className="text-xs font-medium text-brand hover:underline">
+              Mot de passe oublié ?
+            </button>
+          </div>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="password"
+              type={showPwd ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="pl-9 pr-9"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPwd((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+              {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Checkbox id="remember" />
+          <Label htmlFor="remember" className="text-sm font-normal text-muted-foreground">
+            Se souvenir de moi
+          </Label>
+        </div>
+        <Button
+          type="submit"
+          className="w-full bg-brand hover:bg-brand/90"
+          disabled={loading}
+        >
+          {loading ? "Connexion…" : "Se connecter"}
+          {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
+        </Button>
+      </form>
+
+      {/* Lien SuperAdmin — accès réservé, affiché en évidence sous le formulaire */}
+      <button
+        onClick={() => navigate("login-admin")}
+        className="group mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gold/60 bg-gold/10 px-4 py-3 text-sm font-bold text-navy transition-colors hover:bg-gold/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        aria-label="Accéder à la console SuperAdmin — accès réservé"
+      >
+        <Lock className="h-4 w-4 text-brand-green" />
+        Console SuperAdmin
+        <span className="inline-flex items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
+          Accès réservé
+        </span>
+        <ArrowRight className="h-4 w-4 text-brand-green transition-transform group-hover:translate-x-0.5" />
+      </button>
+
+      {/* Raccourcis vers les espaces dédiés */}
+      <div className="mt-4 border-t border-dashed border-border pt-4">
+        <p className="text-center text-xs text-muted-foreground">
+          Ou connectez-vous depuis un espace dédié :
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+          {quickSpaces.map((s) => (
+            <button
+              key={s.route}
+              onClick={() => navigate(s.route)}
+              className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-navy transition-colors hover:border-brand/40 hover:text-brand"
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 text-center text-xs text-muted-foreground">
+        Pas encore de compte ?{" "}
+        <button
+          onClick={() => navigate("register-candidate")}
+          className="font-semibold text-brand hover:underline"
+        >
+          Inscrivez-vous comme candidat
+        </button>
+        {" "}ou{" "}
+        <button
+          onClick={() => navigate("register-recruiter")}
+          className="font-semibold text-brand hover:underline"
+        >
+          comme entreprise
+        </button>
+      </div>
+    </AuthSplitLayout>
   );
 }
 
