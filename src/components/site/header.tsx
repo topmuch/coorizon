@@ -116,13 +116,15 @@ export function SiteHeader() {
           {/* Téléphone direct — infos & inscription */}
           <a
             href="tel:710907070"
-            className="mr-1 inline-flex items-center gap-2 rounded-full border border-border bg-brand/5 px-4 py-2 text-sm font-bold text-navy transition-colors hover:border-brand hover:bg-brand/10"
+            className="mr-1 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand/90"
             aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/15">
-              <Phone className="h-3.5 w-3.5 text-brand" />
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
+              <Phone className="h-3.5 w-3.5 text-white" />
             </span>
-            71 090 70 70
+            Infos
+            <span aria-hidden="true" className="h-4 w-px bg-white/30" />
+            <span>71 090 70 70</span>
           </a>
           {loading ? (
             <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
@@ -214,11 +216,13 @@ export function SiteHeader() {
                   {/* Téléphone direct — infos & inscription */}
                   <a
                     href="tel:710907070"
-                    className="flex items-center justify-center gap-2 rounded-full border border-border bg-brand/5 px-4 py-2.5 text-sm font-bold text-navy transition-colors hover:bg-brand/10"
+                    className="flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand/90"
                     aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
                   >
-                    <Phone className="h-4 w-4 text-brand" />
-                    71 090 70 70
+                    <Phone className="h-4 w-4" />
+                    Infos
+                    <span aria-hidden="true" className="h-4 w-px bg-white/30" />
+                    <span>71 090 70 70</span>
                   </a>
                   {user ? (
                     <>

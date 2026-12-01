@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Phone, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSiteRouter } from "@/lib/site-router";
 
@@ -61,22 +61,6 @@ export function HeroSection() {
               Espace entreprise
             </Button>
           </div>
-
-          {/* Téléphone direct — appelé sans indicatif depuis le Sénégal */}
-          <a
-            href="tel:710907070"
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 shadow-lg transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:gap-3 sm:px-7"
-            aria-label="Infos et inscription — appelez COORIZON au 71 090 70 70"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/15">
-              <Phone className="h-4 w-4 text-brand" />
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-navy/60 sm:text-sm sm:tracking-wide">
-              Infos &amp; Inscription
-            </span>
-            <span aria-hidden="true" className="hidden h-5 w-px bg-navy/25 sm:block" />
-            <span className="text-base font-bold text-navy sm:text-lg">71 090 70 70</span>
-          </a>
         </div>
       </div>
     </section>
