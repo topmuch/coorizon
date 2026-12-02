@@ -49,13 +49,22 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = React.useCallback(async () => {
     try {
-      // Sign out via NextAuth (clears the JWT cookie).
-      await fetch("/api/auth/signout", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "csrfToken=true",
-        credentials: "include",
-      });
+      // NextAuth v4 requires a valid CSRF token (double-submit pattern):
+      // POSTing a placeholder value fails the CSRF check, the response is a
+      // 302 redirect WITHOUT any Set-Cookie clearing, and the session cookie
+      // silently survives. The UI then shows "déconnecté" while /api/auth/me
+      // still returns the user — the user can never truly sign out.
+      // Always fetch the real token from /api/auth/csrf first.
+      const csrfRes = await fetch("/api/auth/csrf", { credentials: "include" });
+      if (csrfRes.ok) {
+        const { csrfToken } = (await csrfRes.json()) as { csrfToken?: string };
+        await fetch("/api/auth/signout", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ csrfToken: csrfToken ?? "" }).toString(),
+          credentials: "include",
+        });
+      }
     } catch {
       // best-effort
     }

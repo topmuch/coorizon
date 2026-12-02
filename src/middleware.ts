@@ -3,25 +3,44 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * COORIZON security middleware.
  *
- * Adds security headers to all responses and applies basic rate limiting
+ * Adds security headers to all responses and applies rate limiting
  * to auth and AI endpoints.
+ *
+ * Rate limits are split per endpoint class:
+ *  - Login attempts (/api/auth/callback/*) are strictly limited: a failed
+ *    sign-in costs 3-4 auth requests (csrf + callback + me + check-login),
+ *    so a single flat limit made legitimate users hit 429 "Trop de requêtes"
+ *    after just a few retries.
+ *  - Session-support endpoints (/api/auth/csrf, /api/auth/session,
+ *    /api/auth/me, signout…) are hit on every page load by the client
+ *    SessionProvider and the NextAuth client: they get a generous limit.
+ *  - AI endpoints are expensive: strict limit.
  */
 
 const RATE_LIMIT_WINDOW = 60_000; // 1 minute
-const AUTH_RATE_LIMIT = 30; // 30 auth requests per minute per IP (NextAuth makes multiple)
+const LOGIN_RATE_LIMIT = 12; // 12 credential sign-in attempts / min / IP
+const AUTH_RATE_LIMIT = 120; // 120 session-support auth requests / min / IP
 const AI_RATE_LIMIT = 15; // 15 AI requests per minute per IP
 
 const ipCounts = new Map<string, { count: number; resetAt: number }>();
 
-function isRateLimited(ip: string, limit: number): boolean {
+function isRateLimited(key: string, limit: number): boolean {
   const now = Date.now();
-  const entry = ipCounts.get(ip);
+  const entry = ipCounts.get(key);
   if (!entry || now > entry.resetAt) {
-    ipCounts.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
+    ipCounts.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
     return false;
   }
   entry.count++;
   return entry.count > limit;
+}
+
+/** Purge expired entries so the in-memory map cannot grow unbounded. */
+function cleanupRateLimits(now: number) {
+  if (ipCounts.size < 5_000) return;
+  for (const [key, entry] of ipCounts) {
+    if (now > entry.resetAt) ipCounts.delete(key);
+  }
 }
 
 export function middleware(req: NextRequest) {
@@ -33,10 +52,21 @@ export function middleware(req: NextRequest) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
                req.headers.get("x-real-ip") ||
                "unknown";
-    const limit = path.startsWith("/api/ai/") ? AI_RATE_LIMIT : AUTH_RATE_LIMIT;
-    if (isRateLimited(ip, limit)) {
+    const isLoginAttempt = path.startsWith("/api/auth/callback/");
+    const isAi = path.startsWith("/api/ai/");
+    const limit = isAi ? AI_RATE_LIMIT : isLoginAttempt ? LOGIN_RATE_LIMIT : AUTH_RATE_LIMIT;
+    // Key includes the endpoint class so a burst of session checks can never
+    // lock the user out of logging in (and vice versa).
+    const key = `${isAi ? "ai" : isLoginAttempt ? "login" : "auth"}:${ip}`;
+    cleanupRateLimits(Date.now());
+    if (isRateLimited(key, limit)) {
+      const message = isLoginAttempt
+        ? "Trop de tentatives de connexion. Veuillez patienter une minute avant de réessayer."
+        : isAi
+          ? "Trop de requêtes IA. Réessayez dans un instant."
+          : "Trop de requêtes. Réessayez dans un instant.";
       return NextResponse.json(
-        { error: "Trop de requêtes. Réessayez dans un instant." },
+        { error: message },
         { status: 429, headers: { "Retry-After": "60" } }
       );
     }
