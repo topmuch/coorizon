@@ -16,8 +16,10 @@ import { runBriefing } from "@/lib/briefing-scheduler";
  *
  * POST /api/admin/briefing  { type: "daily-morning", force?: boolean }
  *      → builds and SENDS the briefing right now to every active SuperAdmin
- *        (same path as the cron). `force: true` re-sends even if the period
- *        was already sent (anti-duplicate bypass for tests).
+ *        plus the supplementary email configured in
+ *        Paramètres > Emails & notifications (same path as the cron).
+ *        `force: true` re-sends even if the period was already sent
+ *        (anti-duplicate bypass for tests).
  */
 
 const postSchema = z.object({

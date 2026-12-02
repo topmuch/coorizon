@@ -760,7 +760,7 @@ function NotificationSettingsCard() {
             <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="alert-recipient" className="text-xs">
-                  Destinataire supplémentaire des alertes administration (optionnel)
+                  Email supplémentaire — briefings &amp; alertes administration (optionnel)
                 </Label>
                 <Input
                   id="alert-recipient"
@@ -770,6 +770,13 @@ function NotificationSettingsCard() {
                   onChange={(e) => setConfig({ ...config, alertRecipient: e.target.value })}
                   className="h-9"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Les briefings du matin et du soir (ainsi que les bilans
+                  hebdomadaire et mensuel) sont envoyés uniquement aux
+                  superadministrateurs et à cet email. Les autres notifications
+                  (inscriptions, paiements, messagerie…) alertent aussi les
+                  administrateurs par email.
+                </p>
               </div>
               <Button size="sm" variant="outline" onClick={() => void handleRecipientSave()} disabled={saving}>
                 {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />}

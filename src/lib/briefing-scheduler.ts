@@ -5,6 +5,7 @@ import {
   isSmtpConfigured,
   sendViaSmtp,
 } from "@/lib/email";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import {
   collectBriefingData,
   isBriefingType,
@@ -15,7 +16,13 @@ import { generateNarrative } from "@/lib/briefing-ai";
 import { buildBriefingEmail } from "@/lib/briefing-email";
 
 /**
- * Scheduler of the AI briefings (heure de Dakar, GMT+0) — SuperAdmin only.
+ * Scheduler of the AI briefings (heure de Dakar, GMT+0).
+ *
+ * Destinataires (clarification du cahier des charges) : les briefings sont
+ * reçus UNIQUEMENT par les SuperAdmins actifs + l'email supplémentaire
+ * renseigné dans Paramètres > Emails & notifications. Les comptes Admin ne
+ * reçoivent PAS les briefings — ils reçoivent les autres notifications
+ * (inscriptions, paiements, messagerie) via sendAdminAlert / sendEmail.
  *
  *  - 09:00 chaque jour  → daily-morning (couvre la nuit : hier 19:00 → 09:00)
  *  - 19:00 chaque jour  → daily-evening (couvre la journée : 09:00 → 19:00)
@@ -28,14 +35,27 @@ import { buildBriefingEmail } from "@/lib/briefing-email";
 
 const TZ = "Africa/Dakar";
 
-/** Active superadmins that receive the briefings. */
+/**
+ * Briefing recipients: every active SuperAdmin + the supplementary email
+ * configured in Paramètres > Emails & notifications (notifications.
+ * alertRecipient). Admin accounts are deliberately EXCLUDED — briefings are
+ * reserved for the superadministration.
+ */
 async function briefingRecipients(): Promise<string[]> {
   const supers = await db.user.findMany({
     where: { role: "SuperAdmin", isActive: true },
     select: { email: true },
     orderBy: { createdAt: "asc" },
   });
-  return Array.from(new Set(supers.map((s) => s.email.toLowerCase())));
+  const list = supers.map((s) => s.email.toLowerCase());
+  try {
+    const settings = await getPlatformSettings();
+    const extra = settings.notifications.alertRecipient.trim().toLowerCase();
+    if (extra && extra.includes("@")) list.push(extra);
+  } catch {
+    // Settings unavailable: keep SuperAdmin-only recipients.
+  }
+  return Array.from(new Set(list));
 }
 
 export interface RunBriefingResult {
@@ -70,15 +90,21 @@ export async function runBriefing(
     }
   }
 
-  // ─── Recipients: SuperAdmin only ──────────────────────────────────────────
+  // ─── Recipients: SuperAdmins + email supplémentaire (paramètres email) ────
   const recipients = await briefingRecipients();
   if (recipients.length === 0) {
     await recordBriefingLog(type, periodKey, {
       status: "Failed",
-      error: "Aucun SuperAdmin actif — briefing non envoyé.",
+      error:
+        "Aucun SuperAdmin actif ni email supplémentaire configuré — briefing non envoyé.",
       recipients: "",
     });
-    return { ok: false, skipped: "no-recipients", periodKey, error: "Aucun SuperAdmin actif." };
+    return {
+      ok: false,
+      skipped: "no-recipients",
+      periodKey,
+      error: "Aucun SuperAdmin actif ni email supplémentaire configuré.",
+    };
   }
 
   const cfg = await getActiveSmtpConfig();
@@ -99,7 +125,8 @@ export async function runBriefing(
     const narrative = await generateNarrative(data);
     const email = buildBriefingEmail(data, narrative);
 
-    // Send to every superadmin; each attempt is recorded in EmailLog.
+    // Send to every recipient (superadmins + email supplémentaire); each
+    // attempt is recorded in EmailLog.
     let lastError: string | undefined;
     let anyOk = false;
     for (const to of recipients) {
