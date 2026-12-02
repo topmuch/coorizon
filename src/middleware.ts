@@ -26,6 +26,7 @@ function isRateLimited(ip: string, limit: number): boolean {
 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  const isApi = path.startsWith("/api/");
 
   // Rate limiting for auth and AI endpoints
   if (path.startsWith("/api/auth/") || path.startsWith("/api/ai/")) {
@@ -48,7 +49,11 @@ export function middleware(req: NextRequest) {
   // (notably Safari/iOS) heuristically cache GET responses, which makes a
   // freshly-registered admin account display stale data (deleted entries
   // still visible, new entries missing).
-  response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  // Applied to API routes only: static assets (/_next/static) keep their
+  // immutable caching and HTML pages are handled by Next.js itself.
+  if (isApi) {
+    response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  }
 
   // Security headers
   response.headers.set("X-Content-Type-Options", "nosniff");
@@ -65,5 +70,8 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  // Apply the security headers to every route (pages included, for
+  // clickjacking/XSS protection) — static assets are served by Next.js
+  // with their own headers and are not matched here.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

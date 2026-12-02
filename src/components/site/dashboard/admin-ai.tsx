@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
  * artificielle, Task 9-b).
  *
  * An admin can:
- *   • read the AI status card (powered by z-ai-web-dev-sdk, server-side);
+ *   • read the AI status card (AI service status, server-side);
  *   • test the assistant chat endpoint (POST /api/ai/chat);
  *   • test the content-suggestion endpoint
  *     (POST /api/ai/suggestions) with three content types;
@@ -160,7 +160,7 @@ function AiStatusCard() {
             <div>
               <CardTitle className="text-base">Statut de l'assistant IA</CardTitle>
               <CardDescription className="text-xs">
-                Service z-ai-web-dev-sdk
+                Service d'intelligence artificielle
               </CardDescription>
             </div>
           </div>
@@ -183,19 +183,14 @@ function AiStatusCard() {
           <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
           <p className="text-muted-foreground">
             Génération de contenu (offres, emails, lettres) disponible pour les
-            entreprises et administrateurs via{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">/api/ai/suggestions</code>.
+            entreprises et administrateurs via l'API interne de suggestions.
           </p>
         </div>
         <div className="flex items-start gap-2">
           <Shield className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
           <p className="text-muted-foreground">
-            Powered by{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-              z-ai-web-dev-sdk
-            </code>{" "}
-            — exécuté côté serveur uniquement. Les clés API ne sont jamais
-            exposées au navigateur.
+            Propulsé par l'intelligence artificielle — exécuté côté serveur
+            uniquement. Les clés API ne sont jamais exposées au navigateur.
           </p>
         </div>
       </CardContent>
@@ -226,14 +221,10 @@ function SecurityNoteCard() {
           <Shield className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
           <AlertTitle className="text-sm">Notes importantes</AlertTitle>
           <AlertDescription className="text-xs leading-relaxed">
-            L'assistant IA utilise le SDK{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-              z-ai-web-dev-sdk
-            </code>{" "}
-            côté serveur uniquement. Les clés API sont stockées dans les
-            secrets du serveur, jamais dans le navigateur. L'IA ne remplace pas
-            le support humain — les questions complexes doivent être
-            redirigées vers l'équipe COORIZON.
+            L'assistant IA s'exécute côté serveur uniquement. Les clés API sont
+            stockées dans les secrets du serveur, jamais dans le navigateur.
+            L'IA ne remplace pas le support humain — les questions complexes
+            doivent être redirigées vers l'équipe COORIZON.
           </AlertDescription>
         </Alert>
       </CardContent>

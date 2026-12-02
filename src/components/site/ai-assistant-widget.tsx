@@ -5,7 +5,6 @@ import {
   AlertCircle,
   Bot,
   Loader2,
-  MessageSquare,
   Send,
   Sparkles,
   X,
@@ -271,8 +270,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
         <Sparkles className="size-3" aria-hidden />
         <span>
           Entrée pour envoyer · Maj+Entrée pour un saut de ligne ·{" "}
-          <MessageSquare className="inline size-3 align-text-bottom" aria-hidden />
-          {" "} powered by z-ai-web-dev-sdk
+          Assistant IA COORIZON
         </span>
       </div>
     </div>

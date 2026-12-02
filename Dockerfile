@@ -65,22 +65,15 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
-# Install prisma CLI + tsx locally (with all transitive deps)
-RUN npm install --legacy-peer-deps prisma@6.11.1 tsx
+# Install prisma CLI (for `prisma db push` at startup)
+RUN npm install --legacy-peer-deps prisma@6.11.1
 
-# Copy seed script (plain JS, no tsx needed)
-COPY --from=builder /app/prisma/seed.js ./prisma/seed.js
-COPY --from=builder /app/prisma/seed.ts ./prisma/seed.ts
-COPY --from=builder /app/src/lib ./src/lib
-
-# Copy package.json for tsx config
+# Copy package.json for prisma CLI config
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
-# Create startup script — database schema sync only, NO auto-seed.
-# Seeding demo data at every boot would resurrect deleted demo accounts
-# (recruiter@coorizon.com, recruteur.valide@coorizon.com, formateur@coorizon.com…).
-# Seed manually if ever needed: `docker exec <container> node prisma/seed.js`
+# Create startup script — database schema sync only, NO seeding.
+# Demo/test data must never be auto-inserted in production: deleted accounts
+# (by the superadmin) would otherwise be resurrected at every restart.
 RUN printf '#!/bin/sh\nset -e\necho "→ Running database migrations..."\nnpx prisma db push --accept-data-loss\necho "→ Starting COORIZON..."\nexec node server.js\n' > /app/start.sh && \
     chmod +x /app/start.sh
 
