@@ -254,7 +254,7 @@ function providerLabel(provider: string | null): string {
   if (!provider) return "—";
   const p = provider.toLowerCase();
   if (p === "stripe") return "Stripe";
-  if (p === "local") return "Local";
+  if (p === "local") return "Espèces";
   if (p === "wave") return "Wave";
   if (p === "orange-money") return "Orange Money";
   return provider;

@@ -38,7 +38,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/format-currency";
-import { buildInvoicePdf, invoiceFilename } from "@/lib/invoice-pdf";
+import {
+  buildInvoicePdf,
+  invoiceFilename,
+  loadCoorizonLogoDataUrl,
+} from "@/lib/invoice-pdf";
 import { useSession } from "@/lib/auth/session-provider";
 import { useCandidateAccess } from "@/lib/candidate-access";
 
@@ -68,6 +72,15 @@ interface PaymentItem {
 
 interface PaymentsResponse {
   payments: PaymentItem[];
+}
+
+/** Candidate identity block printed on the invoice. */
+interface CandidateInvoiceInfo {
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  /** Centre de formation = CandidateProfile.department. */
+  trainingCenter: string | null;
 }
 
 // ─── Display helpers ───────────────────────────────────────────────────────
@@ -179,6 +192,48 @@ export function CandidatePayments() {
   const [printingInvoice, setPrintingInvoice] =
     React.useState<PaymentItem | null>(null);
 
+  // Identity block printed on the invoice (nom, prénom, centre de formation).
+  const [candidateInfo, setCandidateInfo] = React.useState<CandidateInvoiceInfo>(
+    () => ({
+      firstName: user?.firstName ?? null,
+      lastName: user?.lastName ?? null,
+      phone: null,
+      trainingCenter: null,
+    })
+  );
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/candidate/profile", {
+          credentials: "same-origin",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          user?: {
+            firstName?: string | null;
+            lastName?: string | null;
+            phone?: string | null;
+          };
+          profile?: { department?: string | null };
+        };
+        if (cancelled || !data.user) return;
+        setCandidateInfo({
+          firstName: data.user.firstName ?? user?.firstName ?? null,
+          lastName: data.user.lastName ?? user?.lastName ?? null,
+          phone: data.user.phone ?? null,
+          trainingCenter: data.profile?.department ?? null,
+        });
+      } catch {
+        // Invoice falls back to the session user identity.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.firstName, user?.lastName]);
+
   // ── Load history ────────────────────────────────────────────────────────
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -264,23 +319,31 @@ export function CandidatePayments() {
   };
 
   // Real PDF download (jsPDF — same layout as the back-office invoice).
-  const handleDownloadInvoicePdf = (payment: PaymentItem) => {
+  const handleDownloadInvoicePdf = async (payment: PaymentItem) => {
     const candidateName =
-      `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() ||
+      `${candidateInfo.firstName ?? ""} ${candidateInfo.lastName ?? ""}`.trim() ||
       user?.email ||
       "Candidat COORIZON";
-    const doc = buildInvoicePdf({
-      invoiceNumber: payment.invoiceNumber ?? "—",
-      paidAt: payment.paidAt,
-      createdAt: payment.createdAt,
-      candidateName,
-      candidateEmail: user?.email ?? "—",
-      description: payment.description,
-      category: payment.service?.category ?? null,
-      amount: payment.amount,
-      currency: payment.currency,
-      paymentMethod: payment.provider,
-    });
+    const logo = await loadCoorizonLogoDataUrl();
+    const doc = buildInvoicePdf(
+      {
+        invoiceNumber: payment.invoiceNumber ?? "—",
+        paidAt: payment.paidAt,
+        createdAt: payment.createdAt,
+        candidateName,
+        candidateFirstName: candidateInfo.firstName,
+        candidateLastName: candidateInfo.lastName,
+        candidateEmail: user?.email ?? "—",
+        candidatePhone: candidateInfo.phone,
+        trainingCenter: candidateInfo.trainingCenter,
+        description: payment.description,
+        category: payment.service?.category ?? null,
+        amount: payment.amount,
+        currency: payment.currency,
+        paymentMethod: payment.provider,
+      },
+      logo
+    );
     doc.save(invoiceFilename(payment.invoiceNumber));
     toast({
       title: "Facture téléchargée",
@@ -456,7 +519,11 @@ export function CandidatePayments() {
           </DialogHeader>
           {invoiceDialogPayment && (
             <div className="rounded-md border bg-white">
-              <PrintableInvoice payment={invoiceDialogPayment} />
+              <PrintableInvoice
+                payment={invoiceDialogPayment}
+                candidate={candidateInfo}
+                candidateEmail={user?.email ?? null}
+              />
             </div>
           )}
           <DialogFooter className="gap-2 sm:gap-0">
@@ -472,7 +539,7 @@ export function CandidatePayments() {
             <Button
               onClick={() =>
                 invoiceDialogPayment &&
-                handleDownloadInvoicePdf(invoiceDialogPayment)
+                void handleDownloadInvoicePdf(invoiceDialogPayment)
               }
             >
               <Download className="mr-2 h-4 w-4" />
@@ -485,7 +552,11 @@ export function CandidatePayments() {
       {/* Printable invoice (off-screen, visible only when printing) */}
       {printingInvoice && (
         <div data-print-root="true" data-print-invoice>
-          <PrintableInvoice payment={printingInvoice} />
+          <PrintableInvoice
+            payment={printingInvoice}
+            candidate={candidateInfo}
+            candidateEmail={user?.email ?? null}
+          />
         </div>
       )}
     </div>
@@ -579,7 +650,14 @@ function PaymentRow({
               ) : null}
               {payment.provider ? (
                 <span className="uppercase tracking-wide">
-                  via {payment.provider === "cash" ? "Espèces" : payment.provider === "orange-money" ? "Orange Money" : payment.provider === "wave" ? "Wave" : payment.provider}
+                  via{" "}
+                  {payment.provider === "cash" || payment.provider === "local"
+                    ? "Espèces"
+                    : payment.provider === "orange-money"
+                      ? "Orange Money"
+                      : payment.provider === "wave"
+                        ? "Wave"
+                        : payment.provider}
                 </span>
               ) : null}
             </div>
@@ -633,26 +711,85 @@ function PaymentRow({
 
 // ─── Printable invoice ─────────────────────────────────────────────────────
 
-function PrintableInvoice({ payment }: { payment: PaymentItem }) {
+interface PrintableInvoiceProps {
+  payment: PaymentItem;
+  /** Candidate identity block (nom, prénom, centre de formation). */
+  candidate?: CandidateInvoiceInfo;
+  candidateEmail?: string | null;
+}
+
+function PrintableInvoice({
+  payment,
+  candidate,
+  candidateEmail,
+}: PrintableInvoiceProps) {
   const cat = payment.service?.category
     ? categoryMeta(payment.service.category).label
     : "Prestation";
+  const candidateLines = candidate
+    ? [
+        candidate.firstName?.trim()
+          ? `Prénom : ${candidate.firstName.trim()}`
+          : null,
+        candidate.lastName?.trim() ? `Nom : ${candidate.lastName.trim()}` : null,
+        candidate.trainingCenter?.trim()
+          ? `Centre de formation : ${candidate.trainingCenter.trim()}`
+          : null,
+        candidateEmail ? `Email : ${candidateEmail}` : null,
+        candidate.phone?.trim() ? `Tél : ${candidate.phone.trim()}` : null,
+      ].filter((line): line is string => Boolean(line))
+    : [];
   return (
     <div className="bg-white p-8 text-black">
       <div className="mb-6 flex items-center justify-between border-b-2 border-navy pb-4">
         <div>
-          <p className="text-xl font-bold uppercase tracking-widest text-navy">
-            COORIZON
+          {/* Site logo — same asset as the PDF invoice */}
+          <img
+            src="/coorizon-logo.jpg"
+            alt="Logo COORIZON"
+            className="h-12 w-auto"
+          />
+          <p className="mt-1 text-xs text-gray-600">
+            Formation en italien &amp; accompagnement vers l&apos;Italie
           </p>
-          <p className="text-xs text-gray-600">Facture</p>
         </div>
         <div className="text-right">
+          <p className="text-sm font-bold uppercase tracking-widest text-navy">
+            Facture
+          </p>
           <p className="font-mono text-sm font-bold text-navy">
             {payment.invoiceNumber ?? "—"}
           </p>
           <p className="text-xs text-gray-600">
             {payment.paidAt ? formatDate(payment.paidAt) : formatDate(payment.createdAt)}
           </p>
+        </div>
+      </div>
+
+      {/* Émetteur / Candidat */}
+      <div className="mb-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <div className="rounded-md border border-gray-200 p-4">
+          <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">
+            Émetteur
+          </p>
+          <p className="font-semibold text-navy">COORIZON</p>
+          <p className="text-gray-700">Sicap Liberté 4 N°5260, Dakar — Sénégal</p>
+          <p className="text-gray-700">Téléphone : 71 090 70 70</p>
+          <p className="text-gray-700">Email : contact@coorizon.com</p>
+        </div>
+        <div className="rounded-md border border-gray-200 p-4">
+          <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">
+            Candidat
+          </p>
+          {candidateLines.length > 0 ? (
+            candidateLines.map((line) => (
+              <p key={line} className="text-gray-700">
+                {line}
+              </p>
+            ))
+          ) : (
+            <p className="text-gray-700">—</p>
+          )}
         </div>
       </div>
 
@@ -705,10 +842,21 @@ function PrintableInvoice({ payment }: { payment: PaymentItem }) {
         </tfoot>
       </table>
 
-      <p className="mt-8 border-t border-gray-200 pt-4 text-xs text-gray-500">
+      <p className="mt-8 text-xs text-gray-500">
         Cette facture est éditée par COORIZON après confirmation du paiement
         côté serveur. Elle atteste du règlement de la prestation ci-dessus.
       </p>
+
+      {/* Pied de page — identité complète de l'émetteur */}
+      <div className="mt-4 border-t-2 border-brand-green pt-3 text-center text-xs text-gray-600">
+        <p className="font-semibold text-brand-green">
+          COORIZON — Sicap Liberté 4 N°5260, Dakar — Sénégal
+        </p>
+        <p>
+          Téléphone : 71 090 70 70 — Email : contact@coorizon.com —
+          www.coorizon.com
+        </p>
+      </div>
     </div>
   );
 }

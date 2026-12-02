@@ -41,7 +41,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { buildInvoicePdf, invoiceFilename } from "@/lib/invoice-pdf";
+import {
+  buildInvoicePdf,
+  invoiceFilename,
+  loadCoorizonLogoDataUrl,
+} from "@/lib/invoice-pdf";
 import {
   Dialog,
   DialogContent,
@@ -825,27 +829,36 @@ export function AdminApplications() {
   };
 
   // ─── Facture PDF du forfait validé (onglet candidature) ────────────────
-  const buildApplicationInvoicePdf = (app: ApplicationListItem): jsPDF => {
+  const buildApplicationInvoicePdf = async (
+    app: ApplicationListItem
+  ): Promise<jsPDF> => {
     const payment = app.payment;
     const candidate = app.candidate;
     const name =
       `${candidate.firstName ?? ""} ${candidate.lastName ?? ""}`.trim() ||
       candidate.email;
-    return buildInvoicePdf({
-      invoiceNumber: payment?.invoiceNumber ?? "—",
-      paidAt: payment?.paidAt ?? null,
-      createdAt: app.createdAt,
-      candidateName: name,
-      candidateEmail: candidate.email,
-      candidatePhone: candidate.phone,
-      description: app.jobOffer.title,
-      amount: payment?.amount ?? 0,
-      currency: payment?.currency ?? "FCFA",
-      paymentMethod: payment?.provider ?? null,
-    });
+    const logo = await loadCoorizonLogoDataUrl();
+    return buildInvoicePdf(
+      {
+        invoiceNumber: payment?.invoiceNumber ?? "—",
+        paidAt: payment?.paidAt ?? null,
+        createdAt: app.createdAt,
+        candidateName: name,
+        candidateFirstName: candidate.firstName,
+        candidateLastName: candidate.lastName,
+        candidateEmail: candidate.email,
+        candidatePhone: candidate.phone,
+        trainingCenter: candidate.candidateProfile?.department ?? null,
+        description: app.jobOffer.title,
+        amount: payment?.amount ?? 0,
+        currency: payment?.currency ?? "FCFA",
+        paymentMethod: payment?.provider ?? null,
+      },
+      logo
+    );
   };
 
-  const handleInvoicePdfDownload = (app: ApplicationListItem) => {
+  const handleInvoicePdfDownload = async (app: ApplicationListItem) => {
     if (!app.payment?.invoiceNumber) {
       toast({
         title: "Facture indisponible",
@@ -854,7 +867,7 @@ export function AdminApplications() {
       });
       return;
     }
-    const doc = buildApplicationInvoicePdf(app);
+    const doc = await buildApplicationInvoicePdf(app);
     doc.save(invoiceFilename(app.payment.invoiceNumber));
     toast({
       title: "Facture téléchargée",
@@ -902,7 +915,7 @@ export function AdminApplications() {
     }
     setInvoiceSending(true);
     try {
-      const doc = buildApplicationInvoicePdf(app);
+      const doc = await buildApplicationInvoicePdf(app);
       const res = await fetch("/api/admin/applications/export-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
