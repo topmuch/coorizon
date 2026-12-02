@@ -77,8 +77,11 @@ COPY --from=builder /app/src/lib ./src/lib
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
-# Create startup script — uses plain JS seed (no tsx dependency)
-RUN printf '#!/bin/sh\nset -e\necho "→ Running database migrations..."\nnpx prisma db push --accept-data-loss\necho "→ Seeding database..."\nnode prisma/seed.js\necho "→ Starting COORIZON..."\nexec node server.js\n' > /app/start.sh && \
+# Create startup script — database schema sync only, NO auto-seed.
+# Seeding demo data at every boot would resurrect deleted demo accounts
+# (recruiter@coorizon.com, recruteur.valide@coorizon.com, formateur@coorizon.com…).
+# Seed manually if ever needed: `docker exec <container> node prisma/seed.js`
+RUN printf '#!/bin/sh\nset -e\necho "→ Running database migrations..."\nnpx prisma db push --accept-data-loss\necho "→ Starting COORIZON..."\nexec node server.js\n' > /app/start.sh && \
     chmod +x /app/start.sh
 
 EXPOSE 3000
