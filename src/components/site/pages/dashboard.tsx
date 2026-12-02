@@ -80,7 +80,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
 
 const ADMIN_LOT_MAP: Record<string, string> = {
   training: "LOT 6 — Formation en italien",
-  immigration: "LOT 7 — Dossiers administratifs & immigration",
+  immigration: "LOT 7 — Dossiers de mobilité & immigration",
   payments: "LOT 8 — Paiements & notifications",
 };
 
@@ -96,7 +96,7 @@ const CANDIDATE_LOT_MAP: Record<string, string> = {
   training: "LOT 6 — Formation en italien",
   exams: "LOT 6 — Formation en italien",
   certificates: "LOT 6 — Formation en italien",
-  immigration: "LOT 7 — Dossiers administratifs & immigration",
+  immigration: "LOT 7 — Dossiers de mobilité & immigration",
   messages: "LOT 8 — Notifications & messagerie",
   notifications: "LOT 8 — Notifications & messagerie",
 };

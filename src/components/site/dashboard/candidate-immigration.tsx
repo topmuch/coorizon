@@ -194,7 +194,7 @@ export function CandidateImmigration() {
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(
-            data.error || "Échec du chargement de votre dossier administratif."
+            data.error || "Échec du chargement de votre dossier de mobilité."
           );
         }
         const data = (await res.json()) as CaseResponse;
@@ -238,10 +238,10 @@ export function CandidateImmigration() {
               <Plane className="h-6 w-6 text-muted-foreground" />
             </div>
             <h2 className="text-lg font-semibold text-navy">
-              Aucun dossier administratif
+              Aucun dossier de mobilité
             </h2>
             <p className="max-w-md text-sm text-muted-foreground">
-              Vous n'avez pas encore de dossier d'immigration. Un agent COORIZON
+              Vous n'avez pas encore de dossier de mobilité. Un agent COORIZON
               créera votre dossier dès que votre parcours de recrutement
               avancera. Vous serez notifié à ce moment-là.
             </p>
@@ -269,7 +269,7 @@ export function CandidateImmigration() {
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2 text-xl">
                 <Plane className="h-5 w-5 text-brand" />
-                Mon dossier administratif
+                Dossier de mobilité
               </CardTitle>
               <CardDescription>
                 Ouvert le {formatDateFr(immigrationCase.openedAt)}
@@ -456,9 +456,9 @@ export function CandidateImmigration() {
 function Header() {
   return (
     <div>
-      <h1 className="text-2xl font-bold text-navy">Dossier administratif</h1>
+      <h1 className="text-2xl font-bold text-navy">Dossier de mobilité</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Suivez l'avancement de votre parcours d'immigration vers l'Italie.
+        Suivez l'avancement de votre parcours de mobilité vers l'Italie.
       </p>
     </div>
   );

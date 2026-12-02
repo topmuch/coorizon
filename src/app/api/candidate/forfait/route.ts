@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
     // ─── Admin notifications (in-app + email) ─────────────────────────────
     const settings = await getPlatformSettings();
     const amountLabel = formatAmount(payment.amount, payment.currency);
-    const clientName =
+    const candidateName =
       `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
       session.user.email;
     const dateLabel = new Date().toLocaleDateString("fr-FR", {
@@ -190,15 +190,15 @@ export async function POST(req: NextRequest) {
 
     const adminMessage =
       method === "cash"
-        ? `Monsieur ${clientName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) en espèces au bureau. Rendez-vous souhaité : ${appointmentLabel}. ${contactLine}`
-        : `Monsieur ${clientName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) par ${methodLabel}. ${contactLine}`;
+        ? `Monsieur ${candidateName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) en espèces au bureau. Rendez-vous souhaité : ${appointmentLabel}. ${contactLine}`
+        : `Monsieur ${candidateName} ${updated ? "a mis à jour sa demande" : "vient de s'inscrire"} et souhaite payer son inscription (${amountLabel}) par ${methodLabel}. ${contactLine}`;
 
     // Visual notification: badge on the "Paiements" section of the back-office.
     await notifyAdmins({
       type: "Info",
       title: updated
-        ? `Demande de paiement mise à jour — ${clientName}`
-        : `Nouvelle demande de paiement — ${clientName}`,
+        ? `Demande de paiement mise à jour — ${candidateName}`
+        : `Nouvelle demande de paiement — ${candidateName}`,
       message: adminMessage,
       link: "dashboard?section=payments",
     });
@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
       emailWrap(
         updated ? "Demande de paiement mise à jour" : "Nouvelle demande de paiement",
         [
-          `Client : Monsieur ${clientName} (${session.user.email})`,
+          `Candidat : Monsieur ${candidateName} (${session.user.email})`,
           `Montant : ${amountLabel}`,
           method === "cash"
             ? `Moyen de paiement souhaité : Espèces (paiement au bureau)`
@@ -235,7 +235,7 @@ export async function POST(req: NextRequest) {
       to: session.user.email,
       subject: "COORIZON — Votre demande de paiement est enregistrée",
       body: emailWrap("Demande de paiement enregistrée", [
-        `Bonjour ${clientName},`,
+        `Bonjour ${candidateName},`,
         "",
         `Votre demande de paiement ${
           method === "cash"

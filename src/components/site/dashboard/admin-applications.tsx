@@ -41,6 +41,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { buildInvoicePdf, invoiceFilename } from "@/lib/invoice-pdf";
 import {
   Dialog,
   DialogContent,
@@ -107,6 +108,7 @@ interface PaymentSummary {
   currency: string;
   paidAt: string | null;
   invoiceNumber: string | null;
+  provider: string | null;
 }
 
 interface CandidateProfileSummary {
@@ -436,6 +438,13 @@ export function AdminApplications() {
 
   // Details dialog
   const [detailApp, setDetailApp] = React.useState<ApplicationListItem | null>(null);
+
+  // Invoice email dialog (facture PDF du forfait validé — onglet candidature)
+  const [invoiceEmailApp, setInvoiceEmailApp] = React.useState<ApplicationListItem | null>(null);
+  const [invoiceMailTo, setInvoiceMailTo] = React.useState("");
+  const [invoiceMailSubject, setInvoiceMailSubject] = React.useState("");
+  const [invoiceMailBody, setInvoiceMailBody] = React.useState("");
+  const [invoiceSending, setInvoiceSending] = React.useState(false);
 
   // Delete confirmation
   const [deleteApp, setDeleteApp] = React.useState<ApplicationListItem | null>(null);
@@ -815,6 +824,125 @@ export function AdminApplications() {
     return btoa(binary);
   };
 
+  // ─── Facture PDF du forfait validé (onglet candidature) ────────────────
+  const buildApplicationInvoicePdf = (app: ApplicationListItem): jsPDF => {
+    const payment = app.payment;
+    const candidate = app.candidate;
+    const name =
+      `${candidate.firstName ?? ""} ${candidate.lastName ?? ""}`.trim() ||
+      candidate.email;
+    return buildInvoicePdf({
+      invoiceNumber: payment?.invoiceNumber ?? "—",
+      paidAt: payment?.paidAt ?? null,
+      createdAt: app.createdAt,
+      candidateName: name,
+      candidateEmail: candidate.email,
+      candidatePhone: candidate.phone,
+      description: app.jobOffer.title,
+      amount: payment?.amount ?? 0,
+      currency: payment?.currency ?? "FCFA",
+      paymentMethod: payment?.provider ?? null,
+    });
+  };
+
+  const handleInvoicePdfDownload = (app: ApplicationListItem) => {
+    if (!app.payment?.invoiceNumber) {
+      toast({
+        title: "Facture indisponible",
+        description: "Aucune facture n'est associée à ce paiement.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const doc = buildApplicationInvoicePdf(app);
+    doc.save(invoiceFilename(app.payment.invoiceNumber));
+    toast({
+      title: "Facture téléchargée",
+      description: `Le PDF de la facture ${app.payment.invoiceNumber} a été généré.`,
+    });
+  };
+
+  const openInvoiceEmail = (app: ApplicationListItem) => {
+    if (!app.payment?.invoiceNumber) {
+      toast({
+        title: "Facture indisponible",
+        description: "Aucune facture n'est associée à ce paiement.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const candidate = app.candidate;
+    const name =
+      `${candidate.firstName ?? ""} ${candidate.lastName ?? ""}`.trim() || "Candidat";
+    setInvoiceEmailApp(app);
+    setInvoiceMailTo(candidate.email);
+    setInvoiceMailSubject(
+      `Votre facture COORIZON — ${app.payment.invoiceNumber}`
+    );
+    setInvoiceMailBody(
+      `Bonjour ${name},\n\n` +
+        `Veuillez trouver ci-joint votre facture ${app.payment.invoiceNumber} ` +
+        `d'un montant de ${formatAmount(app.payment.amount, app.payment.currency)}, ` +
+        `réglée le ${app.payment.paidAt ? formatDateFr(app.payment.paidAt) : "-"}.\n\n` +
+        `Nous vous remercions de votre confiance.\n\n` +
+        `L'équipe COORIZON`
+    );
+  };
+
+  const handleInvoiceEmailSend = async () => {
+    const app = invoiceEmailApp;
+    if (!app?.payment?.invoiceNumber) return;
+    if (!invoiceMailTo.trim()) {
+      toast({
+        title: "Destinataire requis",
+        description: "Renseignez l'adresse email du destinataire.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setInvoiceSending(true);
+    try {
+      const doc = buildApplicationInvoicePdf(app);
+      const res = await fetch("/api/admin/applications/export-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          to: invoiceMailTo,
+          subject: invoiceMailSubject,
+          body: invoiceMailBody,
+          filename: invoiceFilename(app.payment.invoiceNumber),
+          pdfBase64: docToBase64(doc),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        toast({
+          title: "Échec de l'envoi",
+          description: data.error || "L'email n'a pas pu être envoyé.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Facture envoyée",
+        description: `La facture ${app.payment.invoiceNumber} a été envoyée à ${invoiceMailTo}.`,
+      });
+      setInvoiceEmailApp(null);
+    } catch {
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de l'envoi.",
+        variant: "destructive",
+      });
+    } finally {
+      setInvoiceSending(false);
+    }
+  };
+
   const handleExportPdf = () => {
     if (filteredExportApps.length === 0) {
       toast({
@@ -1160,8 +1288,78 @@ export function AdminApplications() {
               application={detailApp}
               onClose={() => setDetailApp(null)}
               onExportPdf={exportDossierPdf}
+              onDownloadInvoice={handleInvoicePdfDownload}
+              onEmailInvoice={openInvoiceEmail}
             />
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Facture : envoi par email (forfait validé) ─────────────────── */}
+      <Dialog
+        open={invoiceEmailApp !== null}
+        onOpenChange={(open) => {
+          if (!open && !invoiceSending) setInvoiceEmailApp(null);
+        }}
+      >
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-brand" />
+              Envoyer la facture par email
+            </DialogTitle>
+            <DialogDescription>
+              {invoiceEmailApp?.payment?.invoiceNumber
+                ? `Facture ${invoiceEmailApp.payment.invoiceNumber} — le PDF sera joint à l'email.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="invoice-mail-to">Destinataire</Label>
+              <Input
+                id="invoice-mail-to"
+                type="email"
+                value={invoiceMailTo}
+                onChange={(e) => setInvoiceMailTo(e.target.value)}
+                placeholder="candidat@exemple.com"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invoice-mail-subject">Objet</Label>
+              <Input
+                id="invoice-mail-subject"
+                value={invoiceMailSubject}
+                onChange={(e) => setInvoiceMailSubject(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invoice-mail-body">Message</Label>
+              <Textarea
+                id="invoice-mail-body"
+                rows={6}
+                value={invoiceMailBody}
+                onChange={(e) => setInvoiceMailBody(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              disabled={invoiceSending}
+              onClick={() => setInvoiceEmailApp(null)}
+            >
+              Annuler
+            </Button>
+            <Button onClick={() => void handleInvoiceEmailSend()} disabled={invoiceSending}>
+              {invoiceSending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="mr-2 h-4 w-4" />
+              )}
+              Envoyer la facture
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1760,10 +1958,14 @@ function ApplicationDetailContent({
   application,
   onClose,
   onExportPdf,
+  onDownloadInvoice,
+  onEmailInvoice,
 }: {
   application: ApplicationListItem;
   onClose: () => void;
   onExportPdf: (app: ApplicationListItem) => void;
+  onDownloadInvoice: (app: ApplicationListItem) => void;
+  onEmailInvoice: (app: ApplicationListItem) => void;
 }) {
   const meta = getStatusMeta(application.status);
   const candidate = application.candidate;
@@ -2140,6 +2342,28 @@ function ApplicationDetailContent({
               </div>
             )}
           </div>
+          {application.status === "FormationPaid" && application.payment.invoiceNumber && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-brand/40 text-brand hover:bg-brand/10"
+                onClick={() => onDownloadInvoice(application)}
+              >
+                <Download className="mr-1.5 h-3.5 w-3.5" />
+                Télécharger la facture PDF
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-brand/40 text-brand hover:bg-brand/10"
+                onClick={() => onEmailInvoice(application)}
+              >
+                <Mail className="mr-1.5 h-3.5 w-3.5" />
+                Envoyer par email
+              </Button>
+            </div>
+          )}
         </section>
       )}
 

@@ -62,7 +62,7 @@ export const candidateNav: NavSection[] = [
   { id: "training", label: "Formation", icon: GraduationCap },
   { id: "exams", label: "Mes examens", icon: ClipboardCheck },
   { id: "certificates", label: "Mes certificats", icon: Award },
-  { id: "immigration", label: "Mon dossier administratif", icon: Plane },
+  { id: "immigration", label: "Dossier de mobilité", icon: Plane },
   { id: "payments", label: "Mes paiements", icon: CreditCard },
   { id: "messages", label: "Messagerie", icon: MessageSquare },
   { id: "notifications", label: "Notifications", icon: Bell },

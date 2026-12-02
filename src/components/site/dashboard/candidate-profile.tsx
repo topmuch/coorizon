@@ -476,12 +476,39 @@ export function CandidateProfile() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Métier recherché" htmlFor="desiredJob" required>
-                <Input
-                  id="desiredJob"
-                  value={form.desiredJob}
-                  onChange={(e) => set("desiredJob", e.target.value)}
-                  placeholder="Ex : Aide-soignant"
-                />
+                <Select
+                  value={form.desiredJob || undefined}
+                  onValueChange={(v) => set("desiredJob", v)}
+                >
+                  <SelectTrigger id="desiredJob" className="w-full">
+                    <SelectValue placeholder="Sélectionner un métier…" />
+                  </SelectTrigger>
+                  <SelectContent className="max-w-[calc(100vw-2rem)]">
+                    {PROFESSION_GROUPS.map((g) => (
+                      <SelectGroup key={g.group}>
+                        <SelectLabel>{g.group}</SelectLabel>
+                        {g.professions.map((p) => (
+                          <SelectItem
+                            key={p}
+                            value={p}
+                            className="whitespace-normal text-left"
+                          >
+                            {p}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                    {form.desiredJob &&
+                      !ALL_PROFESSIONS.includes(form.desiredJob) && (
+                        <SelectItem
+                          value={form.desiredJob}
+                          className="whitespace-normal text-left"
+                        >
+                          {form.desiredJob} (ancienne valeur)
+                        </SelectItem>
+                      )}
+                  </SelectContent>
+                </Select>
               </Field>
               <Field label="Secteur d'activité" htmlFor="sector" required>
                 <Select

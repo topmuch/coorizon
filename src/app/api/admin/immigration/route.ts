@@ -277,7 +277,7 @@ export async function POST(req: NextRequest) {
       req,
     });
 
-    // Warn the candidate in-app so their "Mon dossier administratif" tab
+    // Warn the candidate in-app so their "Dossier de mobilité" tab
     // lights up as soon as the back-office creates the dossier.
     const adminName =
       `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
@@ -285,10 +285,10 @@ export async function POST(req: NextRequest) {
     await notify({
       userId: candidateId,
       type: "Info",
-      title: "Dossier administratif créé",
+      title: "Dossier de mobilité créé",
       message:
-        `Votre dossier administratif a été créé par ${adminName}. ` +
-        "Suivez son avancement dans l'onglet « Mon dossier administratif ».",
+        `Votre dossier de mobilité a été créé par ${adminName}. ` +
+        "Suivez son avancement dans l'onglet « Dossier de mobilité ».",
       link: "/dashboard?section=immigration",
     });
 

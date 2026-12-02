@@ -22,6 +22,14 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +38,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/format-currency";
+import { buildInvoicePdf, invoiceFilename } from "@/lib/invoice-pdf";
+import { useSession } from "@/lib/auth/session-provider";
 import { useCandidateAccess } from "@/lib/candidate-access";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -148,6 +158,7 @@ const STATUS_META: Record<PaymentStatus, StatusMeta> = {
 
 export function CandidatePayments() {
   const { toast } = useToast();
+  const { user } = useSession();
   // Rendered inside CandidateAccessProvider — used to identify forfait
   // payments, which can ONLY be validated by the administration.
   const { access } = useCandidateAccess();
@@ -162,7 +173,9 @@ export function CandidatePayments() {
 
   const [confirming, setConfirming] = React.useState(false);
 
-  // Invoice print state.
+  // Invoice dialog (visual preview) + print state (window.print flow).
+  const [invoiceDialogPayment, setInvoiceDialogPayment] =
+    React.useState<PaymentItem | null>(null);
   const [printingInvoice, setPrintingInvoice] =
     React.useState<PaymentItem | null>(null);
 
@@ -246,7 +259,37 @@ export function CandidatePayments() {
     }
   };
 
+  const handleOpenInvoiceDialog = (payment: PaymentItem) => {
+    setInvoiceDialogPayment(payment);
+  };
+
+  // Real PDF download (jsPDF — same layout as the back-office invoice).
+  const handleDownloadInvoicePdf = (payment: PaymentItem) => {
+    const candidateName =
+      `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() ||
+      user?.email ||
+      "Candidat COORIZON";
+    const doc = buildInvoicePdf({
+      invoiceNumber: payment.invoiceNumber ?? "—",
+      paidAt: payment.paidAt,
+      createdAt: payment.createdAt,
+      candidateName,
+      candidateEmail: user?.email ?? "—",
+      description: payment.description,
+      category: payment.service?.category ?? null,
+      amount: payment.amount,
+      currency: payment.currency,
+      paymentMethod: payment.provider,
+    });
+    doc.save(invoiceFilename(payment.invoiceNumber));
+    toast({
+      title: "Facture téléchargée",
+      description: `Le PDF de la facture ${payment.invoiceNumber ?? ""} a été généré.`,
+    });
+  };
+
   const handlePrintInvoice = (payment: PaymentItem) => {
+    setInvoiceDialogPayment(null);
     setPrintingInvoice(payment);
   };
 
@@ -386,12 +429,58 @@ export function CandidatePayments() {
                 isForfait={isForfaitPayment(payment)}
                 onConfirm={() => void handleConfirm(payment.id)}
                 confirming={confirming}
-                onPrintInvoice={() => handlePrintInvoice(payment)}
+                onOpenInvoice={() => handleOpenInvoiceDialog(payment)}
               />
             ))}
           </div>
         )}
       </section>
+
+      {/* Invoice dialog — visual preview + PDF download / print */}
+      <Dialog
+        open={invoiceDialogPayment !== null}
+        onOpenChange={(open) => {
+          if (!open) setInvoiceDialogPayment(null);
+        }}
+      >
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Receipt className="h-5 w-5 text-brand" />
+              Facture {invoiceDialogPayment?.invoiceNumber ?? ""}
+            </DialogTitle>
+            <DialogDescription>
+              Facture officielle de votre paiement — téléchargez-la en PDF ou
+              imprimez-la.
+            </DialogDescription>
+          </DialogHeader>
+          {invoiceDialogPayment && (
+            <div className="rounded-md border bg-white">
+              <PrintableInvoice payment={invoiceDialogPayment} />
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() =>
+                invoiceDialogPayment && handlePrintInvoice(invoiceDialogPayment)
+              }
+            >
+              <Receipt className="mr-2 h-4 w-4" />
+              Imprimer
+            </Button>
+            <Button
+              onClick={() =>
+                invoiceDialogPayment &&
+                handleDownloadInvoicePdf(invoiceDialogPayment)
+              }
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Télécharger le PDF
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Printable invoice (off-screen, visible only when printing) */}
       {printingInvoice && (
@@ -443,7 +532,7 @@ interface PaymentRowProps {
   isForfait: boolean;
   onConfirm: () => void;
   confirming: boolean;
-  onPrintInvoice: () => void;
+  onOpenInvoice: () => void;
 }
 
 function PaymentRow({
@@ -451,7 +540,7 @@ function PaymentRow({
   isForfait,
   onConfirm,
   confirming,
-  onPrintInvoice,
+  onOpenInvoice,
 }: PaymentRowProps) {
   const meta = STATUS_META[payment.status] ?? STATUS_META.Pending;
   const StatusIcon = meta.icon;
@@ -529,9 +618,9 @@ function PaymentRow({
                 </>
               )}
               {payment.status === "Paid" && (
-                <Button size="sm" variant="outline" onClick={onPrintInvoice}>
+                <Button size="sm" variant="outline" onClick={onOpenInvoice}>
                   <Download className="mr-2 h-4 w-4" />
-                  Télécharger la facture
+                  Facture PDF
                 </Button>
               )}
             </div>

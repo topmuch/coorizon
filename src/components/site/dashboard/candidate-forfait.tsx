@@ -37,7 +37,7 @@ const UNLOCK_ITEMS = [
   "Examens et certificats",
   "Offres d'emploi publiées",
   "Candidatures aux offres",
-  "Mon dossier administratif",
+  "Dossier de mobilité",
   "Vidéos de formation",
 ] as const;
 

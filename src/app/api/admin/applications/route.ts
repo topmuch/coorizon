@@ -253,6 +253,7 @@ export async function GET(req: NextRequest) {
                 currency: p.currency,
                 paidAt: p.paidAt ? p.paidAt.toISOString() : null,
                 invoiceNumber: p.invoiceNumber,
+                provider: p.provider,
               },
             }));
           })()

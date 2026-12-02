@@ -24,6 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   InscriptionPaymentBanner,
 } from "@/components/site/dashboard/inscription-payment-banner";
+import { CandidateOnboarding } from "@/components/site/dashboard/candidate-onboarding";
+import { useCandidateAccess } from "@/lib/candidate-access";
 import { useSession } from "@/lib/auth/session-provider";
 import { useSiteRouter } from "@/lib/site-router";
 import { cn } from "@/lib/utils";
@@ -182,6 +184,7 @@ function QuickAction({
 export function CandidateOverview() {
   const { user } = useSession();
   const { navigate } = useSiteRouter();
+  const { access } = useCandidateAccess();
 
   const [stats, setStats] = React.useState<CandidateStats | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -339,7 +342,7 @@ export function CandidateOverview() {
       onClick: () => navigate("dashboard", { section: "documents" }),
     },
     {
-      label: "Dossier administratif",
+      label: "Dossier de mobilité",
       value: stats.immigrationStatus
         ? IMMIGRATION_LABELS[stats.immigrationStatus] ??
           stats.immigrationStatus
@@ -353,6 +356,8 @@ export function CandidateOverview() {
   ];
 
   // ---- Quick actions ----------------------------------------------------
+  // ("Voir les offres" and "Mes candidatures" removed on request: the
+  // candidate navigates through the sidebar and the onboarding instead.)
   const quickActions: QuickActionProps[] = [
     {
       icon: User,
@@ -361,22 +366,10 @@ export function CandidateOverview() {
       onClick: () => navigate("dashboard", { section: "profile" }),
     },
     {
-      icon: Briefcase,
-      title: "Voir les offres",
-      description: "Parcourez les annonces en Italie",
-      onClick: () => navigate("jobs"),
-    },
-    {
       icon: FileCheck,
       title: "Téléverser mes documents",
       description: "CV, passeport, diplômes…",
       onClick: () => navigate("dashboard", { section: "documents" }),
-    },
-    {
-      icon: Send,
-      title: "Mes candidatures",
-      description: "Suivez vos postulations",
-      onClick: () => navigate("dashboard", { section: "applications" }),
     },
   ];
 
@@ -384,6 +377,11 @@ export function CandidateOverview() {
     <div className="space-y-6">
       {/* Inscription payment banner (welcome → Wave / Espèces request) */}
       <InscriptionPaymentBanner />
+
+      {/* Onboarding — starts once the inscription payment is validated */}
+      {access?.hasFormationAccess && (
+        <CandidateOnboarding stats={stats} userId={user?.id} />
+      )}
 
       {/* Welcome header */}
       <header>

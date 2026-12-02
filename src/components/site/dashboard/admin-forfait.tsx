@@ -408,7 +408,7 @@ export function AdminForfait() {
     }
   };
 
-  // ─── Enroll a paid client ───────────────────────────────────────────────
+  // ─── Enroll a paid candidate ───────────────────────────────────────────────
   const openEnroll = () => {
     setEnrollForm({
       firstName: "",
@@ -463,7 +463,7 @@ export function AdminForfait() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || "Échec de l'inscription du client.");
+        throw new Error(data.error || "Échec de l'inscription du candidat.");
       }
       const data = (await res.json()) as EnrollResponse;
       setEnrollSuccess({
@@ -510,7 +510,7 @@ export function AdminForfait() {
       toast({
         title: "Forfait validé",
         description:
-          "Le client a maintenant accès complet à la plateforme.",
+          "Le candidat a maintenant accès complet à la plateforme.",
       });
       await fetchForfait();
     } catch (e) {
@@ -599,7 +599,7 @@ export function AdminForfait() {
             onClick={openEnroll}
           >
             <UserPlus className="mr-1.5 size-4" />
-            Inscrire un client (payé)
+            Inscrire un candidat (payé)
           </Button>
         </div>
       </header>
@@ -787,7 +787,7 @@ export function AdminForfait() {
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card">
                     <TableRow>
-                      <TableHead className="min-w-[220px]">Client</TableHead>
+                      <TableHead className="min-w-[220px]">Candidat</TableHead>
                       <TableHead className="min-w-[150px]">Moyen de paiement</TableHead>
                       <TableHead>Date de demande</TableHead>
                       <TableHead>Montant</TableHead>
@@ -1092,7 +1092,7 @@ export function AdminForfait() {
         </DialogContent>
       </Dialog>
 
-      {/* ─── Enroll paid client dialog ──────────────────────────────────── */}
+      {/* ─── Enroll paid candidate dialog ──────────────────────────────────── */}
       <Dialog
         open={enrollOpen}
         onOpenChange={(open) => {
@@ -1103,10 +1103,10 @@ export function AdminForfait() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="size-5 text-brand" />
-              Inscrire un client (payé)
+              Inscrire un candidat (payé)
             </DialogTitle>
             <DialogDescription>
-              Créez le compte du client et marquez son forfait comme payé.
+              Créez le compte du candidat et marquez son forfait comme payé.
             </DialogDescription>
           </DialogHeader>
 
@@ -1151,7 +1151,7 @@ export function AdminForfait() {
                 onChange={(e) =>
                   setEnrollForm((f) => ({ ...f, email: e.target.value }))
                 }
-                placeholder="client@exemple.com"
+                placeholder="candidat@exemple.com"
               />
             </div>
 
@@ -1220,7 +1220,7 @@ export function AdminForfait() {
               ) : (
                 <UserPlus className="mr-1.5 size-4" />
               )}
-              Inscrire le client
+              Inscrire le candidat
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1237,7 +1237,7 @@ export function AdminForfait() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="size-5 text-emerald-600" />
-              Client inscrit
+              Candidat inscrit
             </DialogTitle>
             <DialogDescription>
               Le compte a été créé et le forfait a été marqué comme payé.
@@ -1249,7 +1249,7 @@ export function AdminForfait() {
               <div className="divide-y divide-border rounded-lg border border-border px-3">
                 <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Client
+                    Candidat
                   </span>
                   <span className="text-sm font-medium text-ink">
                     {enrollSuccess.name}
@@ -1284,7 +1284,7 @@ export function AdminForfait() {
               <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                 <KeyRound className="mt-0.5 size-4 shrink-0" />
                 <span>
-                  Transmettez ces identifiants au client de manière sécurisée.
+                  Transmettez ces identifiants au candidat de manière sécurisée.
                 </span>
               </div>
             </div>
@@ -1320,7 +1320,7 @@ export function AdminForfait() {
                 ? `Demande de ${fullName(rejectTarget.user)} — ${formatAmount(
                     rejectTarget.amount,
                     rejectTarget.currency
-                  )}. Le client sera informé du rejet de sa demande.`
+                  )}. Le candidat sera informé du rejet de sa demande.`
                 : null}
           </AlertDialogDescription>
           </AlertDialogHeader>

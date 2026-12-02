@@ -9,8 +9,8 @@ import { audit } from "@/lib/auth/audit";
 /**
  * POST /api/admin/forfait/enroll
  *
- * Direct client enrollment by the SuperAdmin: creates an active Candidate
- * account AND a forfait payment already marked as Paid — the client gets full
+ * Direct candidate enrollment by the SuperAdmin: creates an active Candidate
+ * account AND a forfait payment already marked as Paid — the candidate gets full
  * platform access immediately.
  *
  * Body: { firstName, lastName, email, phone?, password }

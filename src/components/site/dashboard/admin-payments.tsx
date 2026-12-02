@@ -1228,7 +1228,7 @@ export function AdminPayments() {
                 </Label>
                 <Textarea
                   id="refund-reason"
-                  placeholder="Expliquez la raison du remboursement (ex: demande client, erreur de facturation, doublon...)"
+                  placeholder="Expliquez la raison du remboursement (ex: demande candidat, erreur de facturation, doublon...)"
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                   rows={4}
