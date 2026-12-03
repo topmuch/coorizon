@@ -29,6 +29,7 @@ import {
   Plane,
   Loader2,
   Trash2,
+  School,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -91,6 +92,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { AdminClassesView, ClassAssignDialog } from "./admin-classes";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -126,6 +128,7 @@ interface CandidateProfileSummary {
   italianLevel: string | null;
   nationality?: string | null;
   dateOfBirth?: string | null;
+  trainingClass?: { id: string; name: string; department: string } | null;
 }
 
 interface CandidateSummary {
@@ -471,6 +474,12 @@ export function AdminApplications() {
 
   // Add application dialog
   const [showAddDialog, setShowAddDialog] = React.useState(false);
+
+  // Sub-view: "list" = candidatures · "classes" = classes par département
+  const [view, setView] = React.useState<"list" | "classes">("list");
+
+  // Class assignment dialog (formation candidatures)
+  const [assignApp, setAssignApp] = React.useState<ApplicationListItem | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -1041,7 +1050,7 @@ export function AdminApplications() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header + sub-view toggle */}
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-navy">
@@ -1049,27 +1058,72 @@ export function AdminApplications() {
             Candidatures
           </h1>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => void openExportDialog()}
-              className="border-brand-green/40 text-brand-green hover:bg-brand-green/10"
+            {/* Sub-view toggle: candidatures / classes par département */}
+            <div
+              className="flex items-center rounded-lg border bg-muted/40 p-1"
+              role="tablist"
+              aria-label="Vue candidature"
             >
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Exporter / Envoyer la liste</span>
-              <span className="sm:hidden">Export</span>
-            </Button>
-            <Button onClick={() => setShowAddDialog(true)}>
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Ajouter une candidature</span>
-              <span className="sm:hidden">Ajouter</span>
-            </Button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "list"}
+                onClick={() => setView("list")}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  view === "list"
+                    ? "bg-white text-navy shadow-sm"
+                    : "text-muted-foreground hover:text-navy"
+                }`}
+              >
+                <Send className="h-4 w-4" />
+                Candidatures
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "classes"}
+                onClick={() => setView("classes")}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  view === "classes"
+                    ? "bg-white text-navy shadow-sm"
+                    : "text-muted-foreground hover:text-navy"
+                }`}
+              >
+                <School className="h-4 w-4" />
+                Classes par département
+              </button>
+            </div>
+            {view === "list" && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => void openExportDialog()}
+                  className="border-brand-green/40 text-brand-green hover:bg-brand-green/10"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">Exporter / Envoyer la liste</span>
+                  <span className="sm:hidden">Export</span>
+                </Button>
+                <Button onClick={() => setShowAddDialog(true)}>
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Ajouter une candidature</span>
+                  <span className="sm:hidden">Ajouter</span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Vue globale de toutes les candidatures de la plateforme : offres d'emploi et inscriptions à la formation (candidatures payées), toutes entreprises confondues.
+          {view === "list"
+            ? "Vue globale de toutes les candidatures de la plateforme : offres d'emploi et inscriptions à la formation (candidatures payées), toutes entreprises confondues."
+            : "Classes de formation organisées par département : cliquez sur un département pour créer des classes et affecter les candidats dont le forfait est validé (50 candidats maximum par classe)."}
         </p>
       </header>
 
+      {view === "classes" ? (
+        <AdminClassesView />
+      ) : (
+        <>
       {/* Filters */}
       <Card>
         <CardContent className="p-4">
@@ -1210,6 +1264,7 @@ export function AdminApplications() {
                       onDetails={() => setDetailApp(app)}
                       onDelete={() => setDeleteApp(app)}
                       deletePending={pendingDeleteId === app.id}
+                      onAssignClass={() => setAssignApp(app)}
                     />
                   ))}
                 </TableBody>
@@ -1226,6 +1281,7 @@ export function AdminApplications() {
                   onDetails={() => setDetailApp(app)}
                   onDelete={() => setDeleteApp(app)}
                   deletePending={pendingDeleteId === app.id}
+                  onAssignClass={() => setAssignApp(app)}
                 />
               </li>
             ))}
@@ -1287,6 +1343,8 @@ export function AdminApplications() {
               </Pagination>
             </div>
           )}
+        </>
+      )}
         </>
       )}
 
@@ -1719,6 +1777,20 @@ export function AdminApplications() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ─── Affectation à une classe (candidature formation) ────────────── */}
+      {assignApp && (
+        <ClassAssignDialog
+          open={assignApp !== null}
+          onOpenChange={(open) => !open && setAssignApp(null)}
+          candidateUserId={assignApp.candidateId}
+          candidateName={fullNameOf(assignApp.candidate)}
+          candidateDepartment={assignApp.candidate.candidateProfile?.department ?? null}
+          currentClass={assignApp.candidate.candidateProfile?.trainingClass ?? null}
+          paymentValidated={assignApp.status === "FormationPaid"}
+          onAssigned={() => void fetchApplications()}
+        />
+      )}
     </div>
   );
 }
@@ -1750,6 +1822,7 @@ interface ApplicationRowProps {
   onDetails: () => void;
   onDelete?: () => void;
   deletePending?: boolean;
+  onAssignClass?: () => void;
 }
 
 function ApplicationTableRow({
@@ -1757,6 +1830,7 @@ function ApplicationTableRow({
   onDetails,
   onDelete,
   deletePending,
+  onAssignClass,
 }: ApplicationRowProps) {
   const meta = getStatusMeta(application.status);
   const candidate = application.candidate;
@@ -1784,9 +1858,17 @@ function ApplicationTableRow({
       </TableCell>
       <TableCell className="hidden 2xl:table-cell">
         {application.candidate.candidateProfile?.department ? (
-          <Badge className="bg-brand-green text-white border border-brand-green">
-            Centre de {application.candidate.candidateProfile.department}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge className="bg-brand-green text-white border border-brand-green">
+              Centre de {application.candidate.candidateProfile.department}
+            </Badge>
+            {application.candidate.candidateProfile.trainingClass && (
+              <Badge className="bg-brand/10 text-brand border border-brand/30">
+                <School className="mr-1 h-3 w-3" />
+                {application.candidate.candidateProfile.trainingClass.name}
+              </Badge>
+            )}
+          </div>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -1838,6 +1920,18 @@ function ApplicationTableRow({
       </TableCell>
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1.5">
+          {isFormation(application) && onAssignClass && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onAssignClass}
+              title="Affecter ce candidat à une classe de son département"
+              className="border-brand/40 text-brand hover:bg-brand/5"
+            >
+              <School className="h-3.5 w-3.5" />
+              Classe
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={onDetails} title="Voir les détails de la candidature">
             <Eye className="h-3.5 w-3.5" />
             Détails
@@ -1872,6 +1966,7 @@ function ApplicationCardMobile({
   onDetails,
   onDelete,
   deletePending,
+  onAssignClass,
 }: ApplicationRowProps) {
   const meta = getStatusMeta(application.status);
   const candidate = application.candidate;
@@ -1904,10 +1999,18 @@ function ApplicationCardMobile({
         </div>
 
         {candidate.candidateProfile?.department && (
-          <Badge className="bg-brand-green text-white border border-brand-green">
-            <Home className="mr-1 h-3 w-3" />
-            Centre de {candidate.candidateProfile.department}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge className="bg-brand-green text-white border border-brand-green">
+              <Home className="mr-1 h-3 w-3" />
+              Centre de {candidate.candidateProfile.department}
+            </Badge>
+            {candidate.candidateProfile.trainingClass && (
+              <Badge className="bg-brand/10 text-brand border border-brand/30">
+                <School className="mr-1 h-3 w-3" />
+                {candidate.candidateProfile.trainingClass.name}
+              </Badge>
+            )}
+          </div>
         )}
 
         <div className="space-y-1 text-xs text-muted-foreground">
@@ -1938,7 +2041,18 @@ function ApplicationCardMobile({
         </div>
 
         <Separator />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {isFormation(application) && onAssignClass && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onAssignClass}
+              className="flex-1 border-brand/40 text-brand hover:bg-brand/5"
+            >
+              <School className="mr-1.5 h-3.5 w-3.5" />
+              Classe
+            </Button>
+          )}
           <Button size="sm" variant="outline" className="flex-1" onClick={onDetails}>
             <Eye className="mr-1.5 h-3.5 w-3.5" />
             Voir détails

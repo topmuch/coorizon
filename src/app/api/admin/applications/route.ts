@@ -59,6 +59,7 @@ const candidateSelect = {
       preferredItalianRegion: true,
       educationLevel: true,
       italianLevel: true,
+      trainingClass: { select: { id: true, name: true, department: true } },
     },
   },
 } as const;
@@ -78,6 +79,7 @@ type CandidateShape = {
     preferredItalianRegion: string | null;
     educationLevel: string | null;
     italianLevel: string | null;
+    trainingClass: { id: string; name: string; department: string } | null;
   } | null;
 };
 

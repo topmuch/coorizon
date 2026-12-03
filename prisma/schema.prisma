@@ -248,6 +248,11 @@ model CandidateProfile {
   department             String?
   preferredItalianRegion String?
 
+  // Classe de formation (affectation par l'administration après validation du forfait)
+  trainingClassId String?
+  trainingClass   TrainingClass? @relation(fields: [trainingClassId], references: [id], onDelete: SetNull)
+  assignedAt      DateTime?
+
   availability       String?
   geographicMobility String?
 
@@ -1030,6 +1035,29 @@ model EmailLog {
 
   @@index([createdAt])
   @@index([template])
+}
+
+// =====================================================================
+// 36. TRAINING CLASSES (classes de formation par département)
+// =====================================================================
+
+// Une classe de formation est rattachée à un département du Sénégal
+// (centre de formation, ex. « Dakar »). Le super-administrateur crée des
+// classes dans chaque département (ex. « Classe Médina », « Classe
+// Dieuppeul ») et affecte les candidats dont le Forfait Formation est
+// validé. Capacité par défaut : 50 candidats par classe.
+model TrainingClass {
+  id         String   @id @default(cuid())
+  name       String   // ex. "Classe Médina"
+  department String   // département du Sénégal (ex. "Dakar")
+  capacity   Int      @default(50)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  members CandidateProfile[]
+
+  @@unique([name, department])
+  @@index([department])
 }
 
 // =====================================================================
