@@ -20,7 +20,8 @@ interface RouteParams {
  * Returns: {
  *   class: { id, name, department, capacity, memberCount, createdAt },
  *   members: [{ userId, firstName, lastName, email, phone, department,
- *               paymentStatus, invoiceNumber, paidAt, assignedAt }]
+ *               paymentStatus, invoiceNumber, paidAt, assignedAt }],
+ *   students: [{ id, firstName, lastName, phone, reference, source, createdAt }]
  * }
  */
 export async function GET(_req: NextRequest, { params }: RouteParams) {
@@ -36,7 +37,9 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const trainingClass = await db.trainingClass.findUnique({
       where: { id },
-      include: { _count: { select: { members: true } } },
+      include: {
+        _count: { select: { members: true, importedStudents: true } },
+      },
     });
     if (!trainingClass) {
       return Response.json({ error: "Classe introuvable." }, { status: 404 });
@@ -76,13 +79,29 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
       orderBy: [{ assignedAt: "desc" }, { updatedAt: "desc" }],
     });
 
+    const students = await db.classStudent.findMany({
+      where: { classId: id },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        reference: true,
+        source: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "asc" }, { firstName: "asc" }],
+    });
+
     return Response.json({
       class: {
         id: trainingClass.id,
         name: trainingClass.name,
         department: trainingClass.department,
         capacity: trainingClass.capacity,
-        memberCount: trainingClass._count.members,
+        // Occupants = candidats plateforme + élèves importés
+        memberCount:
+          trainingClass._count.members + trainingClass._count.importedStudents,
         createdAt: trainingClass.createdAt.toISOString(),
       },
       members: profiles.map((p) => ({
@@ -96,6 +115,15 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
         invoiceNumber: p.user.payments?.[0]?.invoiceNumber ?? null,
         paidAt: p.user.payments?.[0]?.paidAt?.toISOString() ?? null,
         assignedAt: p.assignedAt?.toISOString() ?? null,
+      })),
+      students: students.map((s) => ({
+        id: s.id,
+        firstName: s.firstName,
+        lastName: s.lastName,
+        phone: s.phone,
+        reference: s.reference,
+        source: s.source,
+        createdAt: s.createdAt.toISOString(),
       })),
     });
   } catch (error) {
@@ -180,13 +208,13 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
           { status: 400 }
         );
       }
-      const memberCount = await db.candidateProfile.count({
-        where: { trainingClassId: id },
-      });
+      const memberCount =
+        (await db.candidateProfile.count({ where: { trainingClassId: id } })) +
+        (await db.classStudent.count({ where: { classId: id } }));
       if (parsed < memberCount) {
         return Response.json(
           {
-            error: `La classe contient déjà ${memberCount} candidat(s) — la capacité ne peut pas être inférieure.`,
+            error: `La classe contient déjà ${memberCount} occupant(s) — la capacité ne peut pas être inférieure.`,
           },
           { status: 400 }
         );

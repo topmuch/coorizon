@@ -1054,10 +1054,30 @@ model TrainingClass {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  members CandidateProfile[]
+  members          CandidateProfile[]
+  importedStudents ClassStudent[]
 
   @@unique([name, department])
   @@index([department])
+}
+
+// Élèves ajoutés dans une classe sans compte plateforme (imports CSV / Word
+// ou saisie manuelle). Ils sont identifiés par prénom / nom / téléphone et
+// comptent dans la capacité de la classe au même titre que les candidats
+// inscrits en ligne.
+model ClassStudent {
+  id        String        @id @default(cuid())
+  classId   String
+  class     TrainingClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String        @default("")
+  phone     String?
+  reference String? // ex. "FS-2026-000849" (dossier papier / hors plateforme)
+  source    String        @default("manual") // manual | import_csv | import_docx
+  createdAt DateTime      @default(now())
+
+  @@index([classId])
+  @@index([phone])
 }
 
 // =====================================================================

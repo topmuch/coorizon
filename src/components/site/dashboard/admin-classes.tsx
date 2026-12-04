@@ -16,6 +16,9 @@ import {
   Inbox,
   Search,
   GraduationCap,
+  Upload,
+  Download,
+  FileText,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -87,6 +90,46 @@ interface ClassMemberItem {
   assignedAt: string | null;
 }
 
+interface ClassStudentItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  reference: string | null;
+  source: string; // manual | import_csv | import_docx
+  createdAt: string;
+}
+
+interface ImportDuplicateItem {
+  student: {
+    firstName: string;
+    lastName: string;
+    phone: string | null;
+    reference: string | null;
+  };
+  reason: string;
+}
+
+interface ImportInvalidItem {
+  line: number;
+  preview: string;
+  reason: string;
+}
+
+interface ImportReportResponse {
+  ok: boolean;
+  fileName: string;
+  totalRows: number;
+  imported: ClassStudentItem[];
+  importedCount: number;
+  duplicates: ImportDuplicateItem[];
+  duplicatesCount: number;
+  invalid: ImportInvalidItem[];
+  invalidCount: number;
+  occupancy: number;
+  capacity: number;
+}
+
 interface EligibleCandidateItem {
   userId: string;
   firstName: string | null;
@@ -106,6 +149,7 @@ interface ClassesResponse {
 interface ClassDetailResponse {
   class: TrainingClassItem;
   members: ClassMemberItem[];
+  students: ClassStudentItem[];
 }
 
 interface EligibleResponse {
@@ -127,6 +171,17 @@ function formatDateFr(iso: string | null): string {
 
 function fullNameOf(m: { firstName: string | null; lastName: string | null }): string {
   return `${m.firstName ?? ""} ${m.lastName ?? ""}`.trim() || "Candidat";
+}
+
+function studentSourceBadge(source: string): { label: string; className: string } {
+  switch (source) {
+    case "import_csv":
+      return { label: "CSV", className: "bg-brand/10 text-brand border border-brand/30" };
+    case "import_docx":
+      return { label: "Word", className: "bg-emerald-100 text-emerald-800 border border-emerald-300" };
+    default:
+      return { label: "Manuel", className: "bg-muted text-muted-foreground border border-border" };
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -160,6 +215,20 @@ export function AdminClassesView() {
   const [assignUserId, setAssignUserId] = React.useState("");
   const [assigning, setAssigning] = React.useState(false);
   const [removingUserId, setRemovingUserId] = React.useState<string | null>(null);
+
+  // Imported students (CSV / Word / manual)
+  const [detailStudents, setDetailStudents] = React.useState<ClassStudentItem[]>([]);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  const [importReport, setImportReport] = React.useState<ImportReportResponse | null>(null);
+
+  // Manual add student
+  const [showAddStudent, setShowAddStudent] = React.useState(false);
+  const [addFirstName, setAddFirstName] = React.useState("");
+  const [addLastName, setAddLastName] = React.useState("");
+  const [addPhone, setAddPhone] = React.useState("");
+  const [addingStudent, setAddingStudent] = React.useState(false);
+  const [removingStudentId, setRemovingStudentId] = React.useState<string | null>(null);
 
   // Edit dialog
   const [editTarget, setEditTarget] = React.useState<TrainingClassItem | null>(null);
@@ -215,6 +284,7 @@ export function AdminClassesView() {
       const detailData = (await detailRes.json()) as ClassDetailResponse;
       setDetail(detailData.class);
       setDetailMembers(detailData.members);
+      setDetailStudents(detailData.students ?? []);
       if (eligibleRes.ok) {
         const eligibleData = (await eligibleRes.json()) as EligibleResponse;
         setEligible(eligibleData.candidates);
@@ -243,6 +313,7 @@ export function AdminClassesView() {
       const detailData = (await detailRes.json()) as ClassDetailResponse;
       setDetail(detailData.class);
       setDetailMembers(detailData.members);
+      setDetailStudents(detailData.students ?? []);
     }
     if (eligibleRes.ok) {
       const eligibleData = (await eligibleRes.json()) as EligibleResponse;
@@ -416,6 +487,118 @@ export function AdminClassesView() {
     }
   };
 
+  // ─── Import CSV / Word ───────────────────────────────────────────────────
+  const handleImportFile = async (file: File) => {
+    if (!detail) return;
+    setImporting(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`/api/admin/classes/${detail.id}/import`, {
+        method: "POST",
+        credentials: "include",
+        body: fd,
+      });
+      const data = (await res.json().catch(() => ({}))) as
+        | ImportReportResponse
+        | { error?: string };
+      if (!res.ok) {
+        throw new Error(
+          ("error" in data && data.error) || "Échec de l'import du fichier."
+        );
+      }
+      setImportReport(data as ImportReportResponse);
+      await refreshDetail(detail.id, detail.department);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Import impossible",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const downloadCsvTemplate = () => {
+    // BOM pour que Excel ouvre directement en UTF-8
+    const content =
+      "\uFEFFPrenom;Nom;Telephone;Reference\n" +
+      "Ibrahima;Demba;78 873 23 53;\n" +
+      "Ousmane;Ndiaye;788732353;FS-2026-000849\n";
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "modele-import-eleves-classe.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ─── Manual add / remove imported student ───────────────────────────────
+  const handleAddStudent = async () => {
+    if (!detail || !addFirstName.trim()) return;
+    setAddingStudent(true);
+    try {
+      const res = await fetch(`/api/admin/classes/${detail.id}/students`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: addFirstName,
+          lastName: addLastName,
+          phone: addPhone,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Échec de l'ajout.");
+      toast({
+        title: "Élève ajouté",
+        description: `${addFirstName.trim()} ${addLastName.trim()}`.trim() + ` a été ajouté à la classe « ${detail.name} ».`,
+      });
+      setAddFirstName("");
+      setAddLastName("");
+      setAddPhone("");
+      setShowAddStudent(false);
+      await refreshDetail(detail.id, detail.department);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setAddingStudent(false);
+    }
+  };
+
+  const handleRemoveStudent = async (student: ClassStudentItem) => {
+    if (!detail) return;
+    setRemovingStudentId(student.id);
+    try {
+      const res = await fetch(
+        `/api/admin/classes/${detail.id}/students?studentId=${encodeURIComponent(student.id)}`,
+        { method: "DELETE", credentials: "include" }
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Échec du retrait.");
+      toast({
+        title: "Élève retiré",
+        description: `${fullNameOf(student)} a été retiré de la classe « ${detail.name} ».`,
+      });
+      await refreshDetail(detail.id, detail.department);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: e instanceof Error ? e.message : "Une erreur est survenue.",
+      });
+    } finally {
+      setRemovingStudentId(null);
+    }
+  };
+
   // ─── Derived data ────────────────────────────────────────────────────────
   const classesByDepartment = React.useMemo(() => {
     const map = new Map<string, { classCount: number; memberCount: number }>();
@@ -449,7 +632,8 @@ export function AdminClassesView() {
   }, [deptSearch]);
 
   const isClassFull = (c: TrainingClassItem) => c.memberCount >= c.capacity;
-  const canAssignToDetail = detail !== null && detailMembers.length < detail.capacity;
+  const canAssignToDetail = detail !== null && detail.memberCount < detail.capacity;
+  const detailClassFull = detail !== null && detail.memberCount >= detail.capacity;
   const eligibleWithoutClass = eligible.filter((c) => c.currentClass === null);
 
   // ─── Render ──────────────────────────────────────────────────────────────
@@ -804,11 +988,11 @@ export function AdminClassesView() {
                     {detail.department}
                   </Badge>
                   <Badge variant="outline" className="border-border text-navy">
-                    {detail.memberCount} / {detail.capacity} candidats
+                    {detail.memberCount} / {detail.capacity} occupants
                   </Badge>
                 </DialogTitle>
                 <DialogDescription>
-                  Candidats affectés à cette classe. Une classe accueille au maximum {detail.capacity} candidats.
+                  Candidats plateforme affectés et élèves importés (CSV / Word) de cette classe. Une classe accueille au maximum {detail.capacity} occupants.
                 </DialogDescription>
               </DialogHeader>
 
@@ -940,8 +1124,260 @@ export function AdminClassesView() {
                   </Table>
                 </div>
               )}
+
+              {/* ─── Élèves importés (CSV / Word / saisie manuelle) ─────────────── */}
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv,.docx,.txt"
+                  className="hidden"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleImportFile(f);
+                    else e.target.value = "";
+                  }}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-navy">
+                    <Upload className="h-4 w-4 text-brand" />
+                    Élèves importés ({detailStudents.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={importing || detailClassFull}
+                      className="bg-brand text-white hover:bg-brand/90"
+                      title="Importer une liste d'élèves depuis un fichier CSV ou Word (.docx)"
+                    >
+                      {importing ? (
+                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="mr-1.5 h-3.5 w-3.5" />
+                      )}
+                      Importer CSV / Word
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={downloadCsvTemplate}
+                      title="Télécharger un modèle CSV à remplir"
+                    >
+                      <Download className="mr-1.5 h-3.5 w-3.5" />
+                      Modèle
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowAddStudent((v) => !v)}
+                      disabled={detailClassFull}
+                      title="Ajouter un élève manuellement"
+                    >
+                      <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+                      Ajouter
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Formats acceptés : CSV (Prénom ; Nom ; Téléphone) et Word (.docx) avec tableau — prénom, nom et
+                  numéro de téléphone détectés automatiquement. Capacité de la classe respectée.
+                </p>
+
+                {showAddStudent && (
+                  <div className="grid grid-cols-1 gap-2 rounded-lg border bg-card p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                    <Input
+                      placeholder="Prénom *"
+                      value={addFirstName}
+                      onChange={(e) => setAddFirstName(e.target.value)}
+                      aria-label="Prénom de l'élève"
+                      maxLength={80}
+                    />
+                    <Input
+                      placeholder="Nom"
+                      value={addLastName}
+                      onChange={(e) => setAddLastName(e.target.value)}
+                      aria-label="Nom de l'élève"
+                      maxLength={80}
+                    />
+                    <Input
+                      placeholder="Téléphone (ex. 77 123 45 67)"
+                      value={addPhone}
+                      onChange={(e) => setAddPhone(e.target.value)}
+                      aria-label="Téléphone de l'élève"
+                    />
+                    <Button
+                      onClick={() => void handleAddStudent()}
+                      disabled={addingStudent || !addFirstName.trim()}
+                      className="bg-brand text-white hover:bg-brand/90"
+                    >
+                      {addingStudent ? (
+                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="mr-1.5 h-3.5 w-3.5" />
+                      )}
+                      Ajouter
+                    </Button>
+                  </div>
+                )}
+
+                {detailStudents.length === 0 ? (
+                  <p className="rounded-lg border border-dashed px-4 py-4 text-center text-sm text-muted-foreground">
+                    Aucun élève importé. Cliquez sur « Importer CSV / Word » pour charger une liste (ex. « coorizon
+                    liste classe 1.docx »).
+                  </p>
+                ) : (
+                  <div className="max-h-72 overflow-y-auto custom-scrollbar rounded-lg border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Élève</TableHead>
+                          <TableHead className="hidden sm:table-cell">Téléphone</TableHead>
+                          <TableHead className="hidden md:table-cell">Référence</TableHead>
+                          <TableHead>Source</TableHead>
+                          <TableHead className="text-right">Action</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {detailStudents.map((s) => {
+                          const badge = studentSourceBadge(s.source);
+                          return (
+                            <TableRow key={s.id}>
+                              <TableCell>
+                                <p className="font-medium text-navy">{fullNameOf(s)}</p>
+                              </TableCell>
+                              <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
+                                {s.phone ?? "—"}
+                              </TableCell>
+                              <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                                {s.reference ?? "—"}
+                              </TableCell>
+                              <TableCell>
+                                <Badge className={badge.className}>{badge.label}</Badge>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={removingStudentId === s.id}
+                                  onClick={() => void handleRemoveStudent(s)}
+                                  title="Retirer cet élève de la classe"
+                                  className="text-italian-red hover:bg-italian-red/5 hover:text-italian-red"
+                                >
+                                  {removingStudentId === s.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <UserMinus className="h-3.5 w-3.5" />
+                                  )}
+                                  Retirer
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Import report dialog ──────────────────────────────────────── */}
+      <Dialog
+        open={importReport !== null}
+        onOpenChange={(open) => !open && setImportReport(null)}
+      >
+        <DialogContent className="max-h-[92vh] overflow-y-auto custom-scrollbar sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-brand-green" />
+              Rapport d&apos;import
+            </DialogTitle>
+            <DialogDescription>
+              {importReport
+                ? `Fichier « ${importReport.fileName} » — classe « ${detail?.name ?? ""} »`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {importReport && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-lg border bg-card px-3 py-2 text-center">
+                  <p className="text-lg font-semibold text-navy">{importReport.totalRows}</p>
+                  <p className="text-xs text-muted-foreground">Lignes lues</p>
+                </div>
+                <div className="rounded-lg border border-brand-green/40 bg-brand-green/5 px-3 py-2 text-center">
+                  <p className="text-lg font-semibold text-brand-green">{importReport.importedCount}</p>
+                  <p className="text-xs text-muted-foreground">Importés</p>
+                </div>
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center">
+                  <p className="text-lg font-semibold text-amber-700">{importReport.duplicatesCount}</p>
+                  <p className="text-xs text-muted-foreground">Doublons ignorés</p>
+                </div>
+                <div className="rounded-lg border border-italian-red/40 bg-italian-red/5 px-3 py-2 text-center">
+                  <p className="text-lg font-semibold text-italian-red">{importReport.invalidCount}</p>
+                  <p className="text-xs text-muted-foreground">Lignes invalides</p>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                La classe compte désormais {importReport.occupancy} / {importReport.capacity} occupants.
+              </p>
+
+              {importReport.importedCount > 0 && (
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-navy">Élèves importés</p>
+                  <div className="max-h-40 overflow-y-auto custom-scrollbar rounded-lg border px-3 py-2 text-sm">
+                    {importReport.imported.map((s) => (
+                      <p key={s.id} className="py-0.5">
+                        {fullNameOf(s)}
+                        {s.phone ? ` — ${s.phone}` : ""}
+                        {s.reference ? ` (${s.reference})` : ""}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {importReport.duplicatesCount > 0 && (
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-navy">Doublons ignorés</p>
+                  <div className="max-h-40 overflow-y-auto custom-scrollbar rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-2 text-sm">
+                    {importReport.duplicates.map((d, i) => (
+                      <p key={i} className="py-0.5">
+                        <span className="font-medium">
+                          {fullNameOf(d.student)}
+                          {d.student.phone ? ` (${d.student.phone})` : ""}
+                        </span>
+                        <span className="text-muted-foreground"> — {d.reason}</span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {importReport.invalidCount > 0 && (
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-navy">Lignes invalides</p>
+                  <div className="max-h-40 overflow-y-auto custom-scrollbar rounded-lg border border-italian-red/30 bg-italian-red/5 px-3 py-2 text-sm">
+                    {importReport.invalid.map((row, i) => (
+                      <p key={i} className="py-0.5">
+                        <span className="text-muted-foreground">Ligne {row.line} — « {row.preview} » :</span>{" "}
+                        {row.reason}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setImportReport(null)}>Fermer</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

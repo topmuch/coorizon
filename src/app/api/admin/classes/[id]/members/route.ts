@@ -109,12 +109,16 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       );
     }
 
-    // ── Rule 4: capacity ───────────────────────────────────────────────────
+    // ── Rule 4: capacity (candidats plateforme + élèves importés) ──────────
     const previousClassId = user.candidateProfile?.trainingClassId ?? null;
     if (previousClassId !== trainingClass.id) {
-      const memberCount = await db.candidateProfile.count({
-        where: { trainingClassId: trainingClass.id },
-      });
+      const memberCount =
+        (await db.candidateProfile.count({
+          where: { trainingClassId: trainingClass.id },
+        })) +
+        (await db.classStudent.count({
+          where: { classId: trainingClass.id },
+        }));
       if (memberCount >= trainingClass.capacity) {
         return Response.json(
           {
@@ -132,9 +136,13 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       update: { trainingClassId: trainingClass.id, assignedAt: new Date() },
     });
 
-    const memberCount = await db.candidateProfile.count({
-      where: { trainingClassId: trainingClass.id },
-    });
+    const memberCount =
+      (await db.candidateProfile.count({
+        where: { trainingClassId: trainingClass.id },
+      })) +
+      (await db.classStudent.count({
+        where: { classId: trainingClass.id },
+      }));
 
     await notify({
       userId,

@@ -33,7 +33,9 @@ export async function GET(req: NextRequest) {
 
     const classes = await db.trainingClass.findMany({
       where: department ? { department } : undefined,
-      include: { _count: { select: { members: true } } },
+      include: {
+        _count: { select: { members: true, importedStudents: true } },
+      },
       orderBy: [{ department: "asc" }, { name: "asc" }],
     });
 
@@ -43,7 +45,8 @@ export async function GET(req: NextRequest) {
         name: c.name,
         department: c.department,
         capacity: c.capacity,
-        memberCount: c._count.members,
+        // Occupants = candidats plateforme + élèves importés (CSV/Word)
+        memberCount: c._count.members + c._count.importedStudents,
         createdAt: c.createdAt.toISOString(),
       })),
     });
